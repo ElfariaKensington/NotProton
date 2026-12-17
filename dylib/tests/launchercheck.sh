@@ -112,6 +112,12 @@ for pair in '.hack//G.U. Last Recode|hackG.U. Last Recode' '...|Steam Game' '//|
   np_game_names
   is "name [${pair%%|*}]" "${pair#*|}" "$bundle_name"
 done
+game_name=$(printf '語%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 \
+  31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70)
+np_game_names
+is "a long name is cut on a character" "180" "$(printf '%s' "$bundle_name" | wc -c | tr -d ' ')"
+if mkdir "$T/$bundle_name.app" 2>/dev/null; then ok "and makes a folder"; else bad "and makes a folder" "created" "refused"; fi
+is "the Dock name stays whole" "$game_name" "$game_name_xml"
 
 echo "== first launch =="
 build "Game"
@@ -298,6 +304,28 @@ is "icon key set" "  <key>CFBundleIconFile</key><string>game</string>" "$icon_ar
 is "bundle gets the artwork" "game art" "$(cat "$loader_res/game.icns")"
 is "artwork cached with the launcher" "game art" "$(cat "$loader_root/game.icns")"
 is "artwork built" "icon built from $T/steam/appcache/librarycache/100/abc123.jpg" "$(cat "$log")"
+rm "$T/steam/appcache/appinfo.vdf"
+mkdir "$T/steam/appcache/appinfo"
+printf '#!/bin/sh\nprintf "name=%%s\\n" "$1"\n' > "$np_support/appinfo"
+read_app_meta
+is "shard folder without appinfo.vdf" "$T/steam/appcache/appinfo" "$meta_name"
+printf '#!/bin/sh\n[ "$1" = --shortcut ] && printf "name=%%s\\n" "$2"\n' > "$np_support/appinfo"
+app_id=2612745101
+read_app_meta
+is "a shortcut is named from userdata" "$T/steam/userdata" "$meta_name"
+app_id=100
+read_app_meta
+is "a Steam app never asks for a shortcut name" "" "$meta_name"
+printf '#!/bin/sh\n[ "$1" = --shortcut ] && printf "name=%%s\\n" "$#:${4-}"\n' > "$np_support/appinfo"
+app_id=2612745101
+SteamUser="some one" read_app_meta
+is "the logged-in account goes along" "4:some one" "$meta_name"
+unset SteamUser
+read_app_meta
+is "no login, no account argument" "3:" "$meta_name"
+app_id=100
+printf '#!/bin/sh\nprintf "icon=abc123\\n"\n' > "$np_support/appinfo"
+read_app_meta
 rm -f "$iconmaker" "$loader_res/game.icns"
 : > "$log"
 eval "$icon_lines"
@@ -378,7 +406,9 @@ pick /cx/lib/wine/aarch64-unix ""
 is "cursor helper uses the game launcher" "" "$game_runner"
 np_cursor_helper="$T/no-cursor-helper"
 pick /cx/lib/wine/aarch64-unix /extra
-is "own WINEDLLPATH" "" "$game_runner"
+is "own WINEDLLPATH, FEX runner" "$T/game/runner" "$game_runner"
+pick /cx/lib/wine/x86_64-unix /extra
+is "own WINEDLLPATH, Rosetta" "" "$game_runner"
 pick /cx/lib/wine/x86_64-unix ""
 is "Rosetta runner" "$T/game/runner/lib/wine/x86_64-unix/wine.app" "$game_app"
 
@@ -730,6 +760,32 @@ rm -f "$T/gm/set"
 (export NOTPROTON_GAME_MODE=0; game_mode runner)
 is "failed switch off is not noted" "" "$(gm)"
 rm -f "$T/gm/broken"
+
+echo "== game exec =="
+game_exec=$(sed -n '/^  (unset WINEDLLPATH WINELOADER$/,/^   exec "\$@") \\$/p' "$SRC" | sed '$s/ \\$//')
+[ -n "$game_exec" ] || { echo "FAIL: game exec code not found"; exit 1; }
+game_app="$T/exec/wine.app"
+mkdir -p "$game_app/Contents/MacOS"
+printf '#!/bin/sh\nprintf "%%s|%%s" "$*" "${FOO-}" > "%s/exec/ran"\nprintf "%%s" "${WINEDLLPATH-unset}" > "%s/exec/dllpath"\n' "$T" "$T" > "$game_app/Contents/MacOS/wine"
+chmod +x "$game_app/Contents/MacOS/wine"
+ownlaunch="$T/exec/ownlaunch"
+printf '#!/bin/sh\nprintf "%%s" "$*" > "%s/exec/own"\nwhile [ "${1#/}" = "$1" ]; do case "$1" in (DYLD_*) ;; (*) export "$1" ;; esac; shift; done\nexec "$@"\n' "$T" > "$ownlaunch"
+run_game() (
+  shim_exe="C:\\shim.exe" inserts="$1" np_feat_envs="" np_env_names="FOO" NOTPROTON_ENV_FOO=bar
+  shift
+  rm -f "$T/exec/ran" "$T/exec/own"
+  eval "$game_exec"
+  wait
+  printf '%s#%s' "$(cat "$T/exec/ran" 2>/dev/null)" "$(cat "$T/exec/own" 2>/dev/null)"
+)
+is "no ownlaunch, the game runs as before" "C:\\shim.exe game.exe|bar#" "$(run_game "" game.exe)"
+is "runner gets no WINEDLLPATH" "unset" "$(cat "$T/exec/dllpath")"
+(WINEDLLPATH=/merged user_dllpath=/extra; run_game "" game.exe >/dev/null)
+is "runner gets only the user's WINEDLLPATH" "/extra" "$(cat "$T/exec/dllpath")"
+chmod +x "$ownlaunch"
+is "ownlaunch gets the insert and the launch options as arguments" \
+   "C:\\shim.exe game.exe|bar#DYLD_INSERT_LIBRARIES=/s.dylib FOO=bar $game_app/Contents/MacOS/wine C:\\shim.exe game.exe" \
+   "$(run_game /s.dylib game.exe)"
 
 [ "$fails" -eq 0 ] || { echo "launchercheck: $fails failed"; exit 1; }
 echo "launchercheck: all passed"

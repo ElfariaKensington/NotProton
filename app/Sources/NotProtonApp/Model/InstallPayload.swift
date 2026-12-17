@@ -9,8 +9,10 @@ enum InstallPayload {
         let dylib: URL
         let overlayShim: URL
         var nativeGameSpace: URL { dylib.deletingLastPathComponent().appending(path: "native-game-space.dylib") }
+        let pluginHost: URL
         let iconmaker: URL
         let appinfo: URL
+        let ownlaunch: URL
         let run: URL
         let builtAt: Int64
 
@@ -38,8 +40,10 @@ enum InstallPayload {
 
         let dylib = root.appending(path: SupportPaths.dylibName)
         let shim = root.appending(path: "overlay-shim.dylib")
+        let pluginHost = root.appending(path: "plugin-host.dylib")
         let iconmaker = root.appending(path: "iconmaker")
         let appinfo = root.appending(path: "appinfo")
+        let ownlaunch = root.appending(path: "ownlaunch")
         let run = root.appending(path: "run")
         let stamp = try? String(contentsOf: root.appending(path: "build-time"), encoding: .utf8)
         let builtAt = stamp.flatMap { Int64($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
@@ -54,11 +58,17 @@ enum InstallPayload {
         if !files.fileExists(atPath: root.appending(path: "native-game-space.dylib").path(percentEncoded: false)) {
             missing.append("native-game-space.dylib")
         }
+        if !files.fileExists(atPath: pluginHost.path(percentEncoded: false)) {
+            missing.append("plugin-host.dylib")
+        }
         if !files.fileExists(atPath: iconmaker.path(percentEncoded: false)) {
             missing.append("iconmaker")
         }
         if !files.fileExists(atPath: appinfo.path(percentEncoded: false)) {
             missing.append("appinfo")
+        }
+        if !files.fileExists(atPath: ownlaunch.path(percentEncoded: false)) {
+            missing.append("ownlaunch")
         }
         if !files.fileExists(atPath: run.path(percentEncoded: false)) { missing.append("run") }
         if (builtAt ?? 0) <= 0 { missing.append("build-time") }
@@ -83,8 +93,8 @@ enum InstallPayload {
         }
 
         return Located(
-            dylib: dylib, overlayShim: shim, iconmaker: iconmaker,
-            appinfo: appinfo, run: run, builtAt: builtAt, signatures: signatures,
+            dylib: dylib, overlayShim: shim, pluginHost: pluginHost, iconmaker: iconmaker,
+            appinfo: appinfo, ownlaunch: ownlaunch, run: run, builtAt: builtAt, signatures: signatures,
             fontsRoot: fontsRoot, fonts: fonts
         )
     }

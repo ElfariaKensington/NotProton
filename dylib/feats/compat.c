@@ -4,8 +4,12 @@
 #include "../util/file.h"
 #include "../util/a64.h"
 #include "../util/ptr.h"
+#include "../resolver/anchor.h"
+#include "../core/island.h"
+#include "../core/macho.h"
 
 #include <dirent.h>
+#include <mach/mach.h>
 #include <dlfcn.h>
 #include <pthread.h>
 #include <stdatomic.h>
@@ -59,6 +63,26 @@ static const char TOOL_DECLARATION_FMT[] =
     "}\n";
 
 #include "compat_run.h"  // RUN_SCRIPT, generated from compat_run.sh
+#include "native_run.h"  // NATIVE_RUN_SCRIPT, generated from native_run.sh
+
+// Steam offers it for games with a Mac build. Not notproton*, so it gets no runner or prefix rows.
+#define NATIVE_TOOL_NAME    "np-native"
+#define NATIVE_TOOL_DISPLAY "Native (with plugins)"
+
+static const char NATIVE_TOOL_DECLARATION[] =
+    "\"compatibilitytools\"\n"
+    "{\n"
+    "  \"compat_tools\"\n"
+    "  {\n"
+    "    \"" NATIVE_TOOL_NAME "\"\n"
+    "    {\n"
+    "      \"install_path\" \".\"\n"
+    "      \"display_name\" \"" NATIVE_TOOL_DISPLAY "\"\n"
+    "      \"from_oslist\" \"macos\"\n"
+    "      \"to_oslist\" \"macos\"\n"
+    "    }\n"
+    "  }\n"
+    "}\n";
 
 static int write_file(const char *path, const char *content, int executable) {
     FILE *f = fopen(path, "w");
@@ -78,6 +102,7 @@ static int ensure_dir(const char *path) {
 }
 
 static int32_t g_tool_shift;
+static int32_t g_head_shift;
 
 // LDR Wt,[X0,#imm]. Writes the byte offset and destination register.
 static int ldr32_from_x0(uint32_t w, uint32_t *off, uint32_t *rt) {
@@ -315,8 +340,66 @@ void *np_compat_user(const void *compat_mgr) {
 }
 
 uint32_t np_compat_tool_off(uint32_t reference_off) {
-    if (reference_off < COMPAT_TOOL_INSTALL_OFF) return reference_off;
+    if (reference_off < COMPAT_TOOL_HEAD_OFF) return reference_off;
+    if (reference_off < COMPAT_TOOL_INSTALL_OFF)
+        return (uint32_t)((int32_t)reference_off + g_head_shift);
     return (uint32_t)((int32_t)reference_off + g_tool_shift);
+}
+
+// LDR Xt,[Xn,#imm] or LDR Xt,[Xn,#imm]!. Writes the base register and the offset.
+static int ldr64_any(uint32_t w, uint32_t *base, int32_t *off) {
+    if ((w & 0xFFC00000u) == 0xF9400000u) {
+        *base = (w >> 5) & 0x1Fu;
+        *off = (int32_t)(((w >> 10) & 0xFFFu) * 8u);
+        return 1;
+    }
+    if ((w & 0xFFE00C00u) == 0xF8400C00u) {
+        int32_t imm = (int32_t)((w >> 12) & 0x1FFu);
+        *base = (w >> 5) & 0x1Fu;
+        *off = imm & 0x100 ? imm - 0x200 : imm;
+        return 1;
+    }
+    return 0;
+}
+
+int np_compat_probe_head_shift(uintptr_t yld_register_tool) {
+    if (!yld_register_tool) return 0;
+
+    const uint32_t *code = (const uint32_t *)yld_register_tool;
+    uint32_t holds = 1u << 1;
+    for (int i = 0; i < 64; i++) {
+        uint32_t w = code[i], base;
+        int32_t off;
+        if ((w & 0xFFE0FFE0u) == 0xAA0003E0u) {
+            uint32_t rd = w & 0x1Fu, rm = (w >> 16) & 0x1Fu;
+            holds = (holds & ~(1u << rd)) | ((holds >> rm & 1u) << rd);
+            continue;
+        }
+        if ((w & 0xFC000000u) == 0x94000000u || (w & 0xFFFFFC1Fu) == 0xD63F0000u) {
+            holds &= ~0x7FFFFu;
+            continue;
+        }
+        if ((w & 0x7F800000u) == 0x52800000u || (w & 0x7F800000u) == 0x12800000u) {
+            holds &= ~(1u << (w & 0x1Fu));
+            continue;
+        }
+        if (!ldr64_any(w, &base, &off) || !(holds >> base & 1u)) continue;
+
+        int32_t shift = off - COMPAT_TOOL_NAME_OFF;
+        if (shift < 0 || shift % 8 || shift > g_tool_shift) {
+            NP_ERR("np_compat_probe_head_shift: the name loads from +0x%x, which leaves the "
+                   "head %+d against a tail of %+d", (unsigned)off, shift, g_tool_shift);
+            return 0;
+        }
+        g_head_shift = shift;
+        if (shift)
+            NP_LOG("np_compat_probe_head_shift: tool fields from +0x%x to install are %+d "
+                   "from the baseline (name 0x%x)", COMPAT_TOOL_HEAD_OFF, shift, (unsigned)off);
+        return 1;
+    }
+    NP_WARN("np_compat_probe_head_shift: no name load from the tool in 0x%lx",
+            (unsigned long)yld_register_tool);
+    return 0;
 }
 
 size_t np_compat_tool_stride(void) {
@@ -669,6 +752,41 @@ static void remove_unlisted_tools(const char *tools_dir) {
     closedir(dir);
 }
 
+static int write_native_tool(const char *tools_dir) {
+    char dir[576];
+    snprintf(dir, sizeof(dir), "%s/%s", tools_dir, NATIVE_TOOL_NAME);
+    if (ensure_dir(dir) != 0) {
+        NP_WARN("np_compat_ensure_tool_manifest: cannot create %s", dir);
+        return -1;
+    }
+
+    char path[704];
+    int wrote = 0;
+
+    snprintf(path, sizeof(path), "%s/compatibilitytool.vdf", dir);
+    if (write_file(path, NATIVE_TOOL_DECLARATION, 0) == 0) wrote++;
+    else NP_WARN("np_compat_ensure_tool_manifest: failed to write %s", path);
+
+    snprintf(path, sizeof(path), "%s/toolmanifest.vdf", dir);
+    if (access(path, F_OK) != 0) {
+        if (write_file(path, TOOL_MANIFEST, 0) == 0) wrote++;
+        else NP_WARN("np_compat_ensure_tool_manifest: failed to write %s", path);
+    }
+
+    snprintf(path, sizeof(path), "%s/run", dir);
+    if (write_file(path, NATIVE_RUN_SCRIPT, 1) == 0) wrote++;
+    else NP_WARN("np_compat_ensure_tool_manifest: failed to write %s", path);
+
+    // No build file, or np_compat_adopt_tools would adopt it.
+    snprintf(path, sizeof(path), "%s/flavor", dir);
+    if (write_file(path, "native\n", 0) == 0) wrote++;
+    else NP_WARN("np_compat_ensure_tool_manifest: failed to write %s", path);
+
+    if (wrote > 0)
+        NP_LOG("np_compat_ensure_tool_manifest: wrote %d file(s) to %s", wrote, dir);
+    return 0;
+}
+
 int np_compat_ensure_tool_manifest(void) {
     char tools_dir[512];
     if (tools_dir_path(tools_dir, sizeof(tools_dir)) != 0) return -1;
@@ -680,9 +798,11 @@ int np_compat_ensure_tool_manifest(void) {
 
     load_tool_list_once();
 
-    if (!g_tool_list_present) return 0;
+    // Needs no runner, so it's written even without a tool list.
+    int failed = write_native_tool(tools_dir) != 0;
 
-    int failed = 0;
+    if (!g_tool_list_present) return failed ? -1 : 0;
+
     for (int i = 0; i < g_tool_count; i++)
         failed |= write_tool(&g_tools[i]) != 0;
 
@@ -711,29 +831,27 @@ const char *np_compat_tool_dir(void) {
     return g_tool_dir[0] ? g_tool_dir : NULL;
 }
 
-static int adopted(const char *name, size_t n) {
-    for (int i = 0; i < g_adopted_count; i++)
-        if (strlen(g_adopted[i].name) == n && memcmp(g_adopted[i].name, name, n) == 0) return 1;
-    return 0;
+static const char g_tools_d[] = "/compatibilitytools.d/";
+
+static const char *after_tool_name(const char *at) {
+    const char *p = at + sizeof(g_tools_d) - 1, *name = p;
+    while (is_name_char(*p, "._-"))
+        p++;
+    if (p == name || *name == '.') return NULL;
+    if (strncmp(p, "/.", 2) == 0) p += 2;
+    return p;
 }
 
 int np_compat_runs_tool(const char *cmd) {
-    static const char lead[]    = "/compatibilitytools.d/";
-    static const char run[]     = "'" TOOL_RUN " ";
-    static const char run_dot[] = "/.'" TOOL_RUN " ";
     if (!cmd) return 0;
 
-    for (const char *at = strstr(cmd, lead); at; at = strstr(at + 1, lead)) {
-        const char *name = at + sizeof(lead) - 1;
-        const char *p = name;
-        while (is_name_char(*p, "._-"))
+    for (const char *at = strstr(cmd, g_tools_d); at; at = strstr(at + 1, g_tools_d)) {
+        const char *p = after_tool_name(at);
+        if (!p || strncmp(p, "'/", 2) != 0) continue;
+        const char *exe = p += 2;
+        while (*p && *p != ' ' && *p != '/' && *p != '\'' && *p != '"')
             p++;
-        if (strncmp(p, run, sizeof(run) - 1) != 0 && strncmp(p, run_dot, sizeof(run_dot) - 1) != 0)
-            continue;
-        size_t n = (size_t)(p - name);
-        if ((n >= strlen(TOOL_DIR_NAME) && strncmp(name, TOOL_DIR_NAME, strlen(TOOL_DIR_NAME)) == 0)
-            || adopted(name, n))
-            return 1;
+        if (p > exe && (!*p || *p == ' ')) return 1;
     }
     return 0;
 }
@@ -756,6 +874,65 @@ void np_compat_force_enable(void *compat_mgr) {
                off);
 }
 
+#define MANAGER_TYPE "14CCompatManager"
+static uintptr_t g_manager_vptr;
+
+bool np_compat_is_manager(const void *obj) {
+    return obj && g_manager_vptr && *(const uintptr_t *)obj == g_manager_vptr;
+}
+
+static uint64_t enabled_getter(void *compat_mgr) {
+    // Other callers can land here too, they just get the real value.
+    if (!np_compat_is_manager(compat_mgr))
+        return ((const uint8_t *)compat_mgr)[np_compat_enabled_off()];
+    static const char once = 0;
+    if (np_log_first_hit(&once, 0))
+        NP_LOG("np_compat_bind_manager: first enabled query, the flag was %u",
+               ((const uint8_t *)compat_mgr)[np_compat_enabled_off()]);
+    np_compat_force_enable(compat_mgr);
+    return 1;
+}
+
+// LDRB W0,[X0,#flag] then RET.
+static int is_enabled_getter(uintptr_t fn) {
+    const uint32_t *w = (const uint32_t *)fn;
+    return w[0] == (0x39400000u | (np_compat_enabled_off() << 10)) && w[1] == 0xD65F03C0u;
+}
+
+int np_compat_bind_manager(const struct mach_header_64 *mh, intptr_t slide,
+                           uintptr_t bis_enabled) {
+    uintptr_t text = 0;
+    size_t text_sz = 0;
+    if (!mh || !bis_enabled ||
+        np_get_section_containing(mh, slide, bis_enabled, &text, &text_sz) != 0)
+        return 0;
+    uintptr_t vptr = np_rtti_vptr(mh, slide, text, text_sz, MANAGER_TYPE);
+    if (!vptr) {
+        NP_WARN("np_compat_bind_manager: no %s vtable", MANAGER_TYPE);
+        return 0;
+    }
+    g_manager_vptr = vptr;
+
+    // Post-logon calls slot 0 once and skips the compat pass on a 0.
+    uintptr_t *slot = (uintptr_t *)vptr;
+    uintptr_t fn = *slot;
+    if (fn < text || text_sz < 2 * sizeof(uint32_t) ||
+        fn - text > text_sz - 2 * sizeof(uint32_t) || !is_enabled_getter(fn)) {
+        NP_WARN("np_compat_bind_manager: the first virtual at 0x%lx does not read the "
+                "enabled flag at 0x%x, leaving it alone", (unsigned long)fn,
+                np_compat_enabled_off());
+        return 0;
+    }
+    if (!np_redirect_code(fn, (void *)enabled_getter, "CCompatManager enabled query")) {
+        NP_WARN("np_compat_bind_manager: the enabled query at 0x%lx cannot be redirected",
+                (unsigned long)fn);
+        return 0;
+    }
+    NP_LOG("np_compat_bind_manager: enabled query answered here from now on "
+           "(vtable 0x%lx, flag 0x%x)", (unsigned long)vptr, np_compat_enabled_off());
+    return 1;
+}
+
 typedef uint32_t (*fn_GetValidPlatforms)(void *compat_mgr, uint32_t appid);
 static fn_GetValidPlatforms g_get_valid_platforms;
 
@@ -769,6 +946,124 @@ uint32_t np_compat_valid_platforms(void *compat_mgr, uint32_t appid) {
     return g_get_valid_platforms(compat_mgr, appid);
 }
 
+typedef uint32_t (*fn_HasOSDepot)(void *depots, void *app, const char *os);
+typedef void     (*fn_AddOS)(void *app, const char *os);
+
+static struct {
+    fn_HasOSDepot has_depot;
+    fn_AddOS      add_os;
+    uint32_t      mgr_reg, app_reg, appid_reg, bits_reg, depots_ptr_off, depots_off;
+} g_join;
+
+// Borrowed from Steam's Linux rule: GetValidPlatforms adds macOS when an app lists only other systems but ships a macOS depot
+uintptr_t np_compat_probe_platform_join(uintptr_t get_valid_platforms) {
+    memset(&g_join, 0, sizeof g_join);
+    if (!get_valid_platforms) return 0;
+    const uintptr_t fn = get_valid_platforms;
+    const uint32_t *w = (const uint32_t *)fn;
+
+    int end = 0;
+    while (end < 0x100 && w[end] != 0xD65F03C0u) end++;
+    if (end == 0x100) {
+        NP_WARN("np_compat_probe_platform_join: no RET in 0x%lx", (unsigned long)fn);
+        return 0;
+    }
+
+    uint32_t appid_reg = 32;
+    for (int i = 0; i < 12 && i < end && appid_reg == 32; i++) {
+        uint32_t rd, rm;
+        if (a64_mov(w[i], &rd, &rm) && rm == 1) appid_reg = rd;
+    }
+
+    int found = 0;
+    uintptr_t join = 0;
+    __typeof__(g_join) pick = {0};
+    for (int i = 8; i < end; i++) {
+        uint32_t rd = w[i] & 0x1Fu, rn = (w[i] >> 5) & 0x1Fu;
+        if ((w[i] & 0xFFFFFC00u) != 0x321D0000u || rn != rd) continue;
+        const uintptr_t at = fn + 4u * (uint32_t)(i + 1);
+
+        uintptr_t add_os;
+        uint32_t add_arg, app_reg;
+        if (!a64_bl(fn + 4u * (uint32_t)(i - 1), w[i - 1], &add_os) ||
+            !a64_mov(w[i - 2], &add_arg, &app_reg) || add_arg != 0)
+            continue;
+
+        uintptr_t has_depot = 0;
+        int depot_bl = 0;
+        uint32_t mgr_reg = 32, ptr_off = 0, off = 0;
+        for (int j = i - 3; j > 6 && j > i - 24 && !has_depot; j--) {
+            uintptr_t target;
+            if (!a64_bl(fn + 4u * (uint32_t)j, w[j], &target)) continue;
+            uint32_t base = 32, index = 32, app_arg = 32;
+            mgr_reg = 32; ptr_off = 0; off = 0;
+            for (int k = j - 1; k >= j - 6 && k >= 0; k--) {
+                uint32_t a, b, c;
+                uintptr_t t;
+                if (a64_bl(fn + 4u * (uint32_t)k, w[k], &t)) break;
+                if (a64_mov(w[k], &a, &b) && a == 1) app_arg = b;
+                else if (a64_add_reg(w[k], &a, &b, &c) && a == 0) { base = b; index = c; }
+                else if (a64_movz32(w[k], &a, &b) && a == index) off = b;
+                else if (a64_ldr_uimm(w[k], 1, &b, &a, &c) && a == base) { mgr_reg = b; ptr_off = c; }
+            }
+            if (app_arg == app_reg && mgr_reg != 32 && ptr_off && off) {
+                has_depot = target;
+                depot_bl = j;
+            }
+        }
+        if (!has_depot) continue;
+
+        uint32_t rt;
+        uintptr_t to;
+        if (!a64_cbz(fn + 4u * (uint32_t)(depot_bl + 1), w[depot_bl + 1], &rt, &to) ||
+            (w[depot_bl + 1] & 0x01000000u) || rt != 0 || to != at)
+            continue;
+        int skips = 0;
+        for (int k = 0; k < depot_bl && !skips; k++) {
+            uint32_t r, bit;
+            skips = a64_tbz(w[k], &r, &bit) && bit == 3 && a64_tbz_target(fn + 4u * (uint32_t)k, w[k]) == at;
+        }
+        if (!skips || !a64_callee_saved(mgr_reg) || !a64_callee_saved(app_reg) ||
+            !a64_callee_saved(rd))
+            continue;
+
+        found++;
+        join = at;
+        pick.has_depot      = (fn_HasOSDepot)has_depot;
+        pick.add_os         = (fn_AddOS)add_os;
+        pick.mgr_reg        = mgr_reg;
+        pick.app_reg        = app_reg;
+        pick.appid_reg      = a64_callee_saved(appid_reg) ? appid_reg : 32;
+        pick.bits_reg       = rd;
+        pick.depots_ptr_off = ptr_off;
+        pick.depots_off     = off;
+    }
+    if (found != 1) {
+        NP_WARN("np_compat_probe_platform_join: %d linux depot block(s) in 0x%lx, leaving macos alone",
+                found, (unsigned long)fn);
+        return 0;
+    }
+    g_join = pick;
+    NP_LOG("np_compat_probe_platform_join: macos depot check at 0x%lx", (unsigned long)join);
+    return join;
+}
+
+void np_compat_platform_join(uint64_t *x) {
+    if (!g_join.has_depot || !x) return;
+    uint32_t bits = (uint32_t)x[g_join.bits_reg];
+    if (bits & COMPAT_PLATFORM_MACOS) return;
+    uint64_t mgr = x[g_join.mgr_reg];
+    void *app = (void *)(uintptr_t)x[g_join.app_reg];
+    if (!np_plausible_ptr(mgr) || !app) return;
+    uint64_t depots = *(const uint64_t *)(uintptr_t)(mgr + g_join.depots_ptr_off);
+    if (!np_plausible_ptr(depots)) return;
+    if (!g_join.has_depot((void *)(uintptr_t)(depots + g_join.depots_off), app, "macos")) return;
+    g_join.add_os(app, "macos");
+    x[g_join.bits_reg] = bits | COMPAT_PLATFORM_MACOS;
+    NP_LOG("np_compat_platform_join: app %u ships a macos depot without listing macos, "
+           "adding it", g_join.appid_reg < 29 ? (uint32_t)x[g_join.appid_reg] : 0u);
+}
+
 typedef void *(*fn_FindToolForTargetApp)(void *compat_mgr, uint32_t appid);
 static fn_FindToolForTargetApp g_find_tool_for_app;
 
@@ -780,6 +1075,10 @@ void *np_compat_tool_for_app(void *compat_mgr, uint32_t appid) {
     if (!g_find_tool_for_app || !compat_mgr)
         return NULL;
     return g_find_tool_for_app(compat_mgr, appid);
+}
+
+bool np_compat_resolves_no_tool(void *compat_mgr, uint32_t appid) {
+    return g_find_tool_for_app && compat_mgr && appid && !g_find_tool_for_app(compat_mgr, appid);
 }
 
 // The config argument is a tool-specific string the dropdown has no way to set, and
@@ -880,6 +1179,47 @@ static void free_tool_paths(uint8_t *tool) {
     }
 }
 
+static int readable_name(uint64_t p) {
+    char buf[64];
+    vm_size_t got = 0;
+    if (!np_plausible_addr(p)) return 0;
+    if (vm_read_overwrite(mach_task_self(), (vm_address_t)p, sizeof(buf), (vm_address_t)buf, &got)
+        != KERN_SUCCESS || !got)
+        return 0;
+    for (vm_size_t i = 0; i < got; i++) {
+        if (!buf[i]) return i > 0;
+        if ((unsigned char)buf[i] < 0x20 || (unsigned char)buf[i] > 0x7e) return 0;
+    }
+    return 0;
+}
+
+static const uint8_t *g_checked_array;
+static uint32_t g_checked_count;
+static int g_layout_bad;
+
+static int names_readable(const uint8_t *array, uint32_t count) {
+    if (g_layout_bad) return 0;
+    if (array == g_checked_array && count == g_checked_count) return 1;
+    for (uint32_t i = 0; i < count; i++) {
+        const uint8_t *entry = array + (size_t)i * np_compat_tool_stride();
+        uint64_t p = *(const uint64_t *)(entry + np_compat_tool_off(COMPAT_TOOL_NAME_OFF));
+        if (p && !readable_name(p)) {
+            g_layout_bad = 1;
+            NP_ERR("np_compat: tool %u of %u has no readable name at +0x%x, so NotProton "
+                   "leaves the tool list alone", i, count, np_compat_tool_off(COMPAT_TOOL_NAME_OFF));
+            return 0;
+        }
+    }
+    g_checked_array = array;
+    g_checked_count = count;
+    return 1;
+}
+
+const char *np_compat_tool_name(const void *tool) {
+    if (!tool || g_layout_bad) return NULL;
+    return *(const char *const *)((const uint8_t *)tool + np_compat_tool_off(COMPAT_TOOL_NAME_OFF));
+}
+
 static void *g_manager;
 
 void *np_compat_manager(void) {
@@ -888,12 +1228,24 @@ void *np_compat_manager(void) {
 
 static const char *app_tool_name(uint32_t appid) {
     const uint8_t *tool = np_compat_tool_for_app(g_manager, appid);
-    const char *name = tool ? *(const char *const *)(tool + COMPAT_TOOL_NAME_OFF) : NULL;
+    const char *name = np_compat_tool_name(tool);
     return is_tool_name(name) ? name : NULL;
 }
 
 int np_compat_app_runs_tool(uint32_t appid) {
     return app_tool_name(appid) != NULL;
+}
+
+int np_compat_app_runs_any_tool(uint32_t appid) {
+    const uint8_t *tool = np_compat_tool_for_app(g_manager, appid);
+    if (!tool || g_layout_bad) return 0;
+    const char *dir = *(const char *const *)(tool + np_compat_tool_off(COMPAT_TOOL_INSTALL_OFF));
+    if (!dir || !np_plausible_addr((uint64_t)(uintptr_t)dir)) return 0;
+    for (const char *at = strstr(dir, g_tools_d); at; at = strstr(at + 1, g_tools_d)) {
+        const char *p = after_tool_name(at);
+        if (p && (!*p || strcmp(p, "/") == 0)) return 1;
+    }
+    return 0;
 }
 
 const char *np_compat_app_tool_dir(uint32_t appid) {
@@ -909,7 +1261,7 @@ const char *np_compat_app_tool_dir(uint32_t appid) {
     return NULL;
 }
 
-static void *find_tool(void *compat_mgr, const char *wanted) {
+static uint8_t *tool_array(void *compat_mgr, uint32_t *out_count) {
     uint8_t *base = (uint8_t *)compat_mgr;
     uint8_t *array = *(uint8_t **)(base + COMPAT_MANAGER_TOOL_ARRAY_OFF);
     uint32_t count = *(uint32_t *)(base + COMPAT_MANAGER_TOOL_COUNT_OFF);
@@ -922,14 +1274,40 @@ static void *find_tool(void *compat_mgr, const char *wanted) {
                    "which is not a list this reads", count, (const void *)array);
         return NULL;
     }
+    if (!names_readable(array, count)) return NULL;
+    *out_count = count;
+    return array;
+}
 
-    for (uint32_t i = 0; i < count; i++) {
+static void *find_tool(void *compat_mgr, const char *wanted) {
+    uint32_t count = 0;
+    uint8_t *array = tool_array(compat_mgr, &count);
+    for (uint32_t i = 0; array && i < count; i++) {
         uint8_t *entry = array + (size_t)i * np_compat_tool_stride();
-        const char *name = *(const char **)(entry + COMPAT_TOOL_NAME_OFF);
+        const char *name = *(const char **)(entry + np_compat_tool_off(COMPAT_TOOL_NAME_OFF));
         if (name && strcmp(name, wanted) == 0)
             return entry;
     }
     return NULL;
+}
+
+static int oslist_is_macos(const uint8_t *entry, uint32_t off) {
+    const char *list = *(const char *const *)(entry + np_compat_tool_off(off));
+    return list && strcmp(list, "macos") == 0;
+}
+
+size_t np_compat_mac_tools(const char **names, size_t max) {
+    uint32_t count = 0;
+    uint8_t *array = g_manager ? tool_array(g_manager, &count) : NULL;
+    size_t n = 0;
+    for (uint32_t i = 0; array && i < count && n < max; i++) {
+        const uint8_t *entry = array + (size_t)i * np_compat_tool_stride();
+        const char *name = np_compat_tool_name(entry);
+        if (name && oslist_is_macos(entry, COMPAT_TOOL_FROM_OSLIST_OFF)
+            && oslist_is_macos(entry, COMPAT_TOOL_TO_OSLIST_OFF))
+            names[n++] = name;
+    }
+    return n;
 }
 
 void np_compat_register_crossover(void *compat_mgr) {
@@ -970,9 +1348,9 @@ void np_compat_register_crossover(void *compat_mgr) {
 
         uint8_t *tool = buffers + (size_t)i * entry;
         memset(tool, 0, entry);
-        *(uint32_t *)(tool + COMPAT_TOOL_FLAGS_OFF)      = COMPAT_TOOL_FLAG_NO_APP;
-        *(const char **)(tool + COMPAT_TOOL_NAME_OFF)    = t->name;
-        *(const char **)(tool + COMPAT_TOOL_DISPLAY_OFF) = t->display;
+        *(uint32_t *)(tool + np_compat_tool_off(COMPAT_TOOL_FLAGS_OFF)) = COMPAT_TOOL_FLAG_NO_APP;
+        *(const char **)(tool + np_compat_tool_off(COMPAT_TOOL_NAME_OFF))              = t->name;
+        *(const char **)(tool + np_compat_tool_off(COMPAT_TOOL_DISPLAY_OFF)) = t->display;
         *(const char **)(tool + np_compat_tool_off(COMPAT_TOOL_INSTALL_OFF)) = t->dir;
         *(uint32_t *)(tool + np_compat_tool_off(COMPAT_TOOL_APPID_OFF)) = 0;
         *(const char **)(tool + np_compat_tool_off(COMPAT_TOOL_FROM_OSLIST_OFF)) = from_oslist;
@@ -1004,6 +1382,24 @@ size_t np_compat_tool_builds(const char **names, const char **builds, const char
         names[n] = t->name;
         builds[n] = t->build;
         archs[n] = strcmp(t->flavor, "fex") == 0 ? "aarch64" : "x86_64";
+        n++;
+    }
+    return n;
+}
+
+size_t np_compat_tool_flavors(const char **names, const char **flavors, size_t max) {
+    load_tool_list_once();
+    size_t n = 0;
+    for (int i = 0; i < g_tool_count + g_adopted_count && n < max; i++) {
+        const tool_entry_t *t = i < g_tool_count ? &g_tools[i] : &g_adopted[i - g_tool_count];
+        if (!*t->flavor) continue;
+        names[n] = t->name;
+        flavors[n] = t->flavor;
+        n++;
+    }
+    if (n < max) {
+        names[n] = NATIVE_TOOL_NAME;
+        flavors[n] = "native";
         n++;
     }
     return n;
