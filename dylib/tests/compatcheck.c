@@ -34,24 +34,32 @@ int np_log_first_hit(const void *anchor, unsigned long tag) {
     return 1;
 }
 
+static const char *home_override;
+
 const char *np_home_dir(void) {
     if (atomic_fetch_add(&home_calls, 1) == 0) {
         usleep(50000);
         atomic_store(&home_ready, 1);
     }
-    return "/nonexistent";
+    return home_override ? home_override : "/nonexistent";
 }
+
+static uintptr_t stub_text, stub_vptr;
+static size_t    stub_text_size;
 
 int np_get_section_containing(const struct mach_header_64 *mh, intptr_t slide,
                               uintptr_t addr, uintptr_t *out_base, size_t *out_size) {
-    (void)mh; (void)slide; (void)addr; (void)out_base; (void)out_size;
-    return -1;
+    (void)mh; (void)slide; (void)addr;
+    if (!stub_text) return -1;
+    *out_base = stub_text;
+    *out_size = stub_text_size;
+    return 0;
 }
 
 uintptr_t np_rtti_vptr(const struct mach_header_64 *mh, intptr_t slide,
                        uintptr_t text_base, size_t text_size, const char *type_name) {
     (void)mh; (void)slide; (void)text_base; (void)text_size; (void)type_name;
-    return 0;
+    return stub_vptr;
 }
 
 static int failures;
@@ -228,6 +236,145 @@ static void oslist_cases(void) {
           "the oslist pair is read by offset rather than by load order");
 }
 
+static uint32_t valid_platforms[] = {
+    0xd10103ff, 0xa90157f6, 0xa9024ff4, 0xa9037bfd, 0x9100c3fd, 0xaa0103f4, 0xaa0003f6, 0xf0008fa8,
+    0x9132a108, 0xf9400113, 0x5282b915, 0x8b150260, 0x97fbe86a, 0x8b150260, 0xaa1403e1, 0x52800022,
+    0x97fbda6b, 0xb4000640, 0xaa0003f5, 0x97fbe2d6, 0x340005e0, 0xaa0003f3, 0x371802a0, 0xf94182c8,
+    0x52872d09, 0xf0007822, 0x9107d042, 0x8b090100, 0xaa1503e1, 0x97fc4a20, 0x340001a0, 0xf90003f4,
+    0xb0007900, 0x91006400, 0x94316751, 0xb0007900, 0x9101f000, 0x9431674e, 0xf0007821, 0x9107d021,
+    0xaa1503e0, 0x97fbe37e, 0x321d0273, 0x94316778, 0x34000300, 0x372802f3, 0xf94182c8, 0x52872d09,
+    0xf0007822, 0x9107e842, 0x8b090100, 0xaa1503e1, 0x97fc4a09, 0x340001e0, 0xf90003f4, 0xb0007900,
+    0x91035800, 0x9431673a, 0xb0007900, 0x9104f400, 0x94316737, 0xf0007821, 0x9107e821, 0xaa1503e0,
+    0x97fbe367, 0x321b0273, 0x14000002, 0x12800013, 0xaa1303e0, 0xa9437bfd, 0xa9424ff4, 0xa94157f6,
+    0x910103ff, 0xd65f03c0,
+};
+static const uint32_t valid_platforms_october[] = {
+    0xd10103ff, 0xa90157f6, 0xa9024ff4, 0xa9037bfd, 0x9100c3fd, 0xaa0103f4, 0xaa0003f6, 0xf0008e88,
+    0x9110e108, 0xf9400113, 0x5282a315, 0x8b150260, 0x97fbed46, 0x8b150260, 0xaa1403e1, 0x52800022,
+    0x97fbdf5e, 0xb4000640, 0xaa0003f5, 0x97fbe7ac, 0x340005e0, 0xaa0003f3, 0x371802a0, 0xf94182c8,
+    0x52871e09, 0xf0007702, 0x91268c42, 0x8b090100, 0xaa1503e1, 0x97fc4ed7, 0x340001a0, 0xf90003f4,
+    0xb00077e0, 0x9118fc00, 0x9430edd0, 0xb00077e0, 0x911a8800, 0x9430edcd, 0xf0007701, 0x91268c21,
+    0xaa1503e0, 0x97fbe854, 0x321d0273, 0x9430edf7, 0x34000300, 0x372802f3, 0xf94182c8, 0x52871e09,
+    0xf0007702, 0x9126a442, 0x8b090100, 0xaa1503e1, 0x97fc4ec0, 0x340001e0, 0xf90003f4, 0xb00077e0,
+    0x911bf000, 0x9430edb9, 0xb00077e0, 0x911d8c00, 0x9430edb6, 0xf0007701, 0x9126a421, 0xaa1503e0,
+    0x97fbe83d, 0x321b0273, 0x14000002, 0x12800013, 0xaa1303e0, 0xa9437bfd, 0xa9424ff4, 0xa94157f6,
+    0x910103ff, 0xd65f03c0,
+};
+#define VP_DEPOT_BL 29
+#define VP_ADD_BL   41
+#define VP_JOIN     43
+
+static uint32_t depot_answer;
+static void *depot_table, *depot_app, *added_app;
+static char depot_os[16], added_os[16];
+
+static uint32_t stub_has_depot(void *depots, void *app, const char *os) {
+    depot_table = depots;
+    depot_app = app;
+    snprintf(depot_os, sizeof depot_os, "%s", os);
+    return depot_answer;
+}
+
+static void stub_add_os(void *app, const char *os) {
+    added_app = app;
+    snprintf(added_os, sizeof added_os, "%s", os);
+}
+
+static uint32_t enc_bl(const uint32_t *at, const void *to) {
+    return 0x94000000u | (uint32_t)((((intptr_t)to - (intptr_t)at) >> 2) & 0x03FFFFFF);
+}
+
+static void platform_join_cases(void) {
+    valid_platforms[VP_DEPOT_BL] = enc_bl(&valid_platforms[VP_DEPOT_BL], (const void *)stub_has_depot);
+    valid_platforms[VP_ADD_BL]   = enc_bl(&valid_platforms[VP_ADD_BL], (const void *)stub_add_os);
+    uintptr_t join = np_compat_probe_platform_join((uintptr_t)valid_platforms);
+    check(join == (uintptr_t)&valid_platforms[VP_JOIN], "the join is the instruction after the linux bit");
+
+    static _Alignas(8) uint8_t mgr[0x400], depots[0x4000], app[64];
+    *(uint64_t *)(mgr + 0x300) = (uint64_t)(uintptr_t)depots;
+    uint64_t x[29] = {0};
+    x[19] = COMPAT_PLATFORM_WINDOWS;
+    x[20] = 3784030;
+    x[21] = (uint64_t)(uintptr_t)app;
+    x[22] = (uint64_t)(uintptr_t)mgr;
+
+    depot_answer = 1;
+    np_compat_platform_join(x);
+    check(depot_table == depots + 0x3968 && depot_app == app && strcmp(depot_os, "macos") == 0,
+          "the depot check gets the client's depot table, the app and macos");
+    check(added_app == app && strcmp(added_os, "macos") == 0, "macos is added to the app's oslist");
+    check(x[19] == (COMPAT_PLATFORM_WINDOWS | COMPAT_PLATFORM_MACOS), "the platform bits gain macos");
+
+    added_app = NULL;
+    x[19] = COMPAT_PLATFORM_WINDOWS;
+    depot_answer = 0;
+    np_compat_platform_join(x);
+    check(added_app == NULL && x[19] == COMPAT_PLATFORM_WINDOWS, "no macos depot leaves the app alone");
+
+    depot_app = NULL;
+    x[19] = COMPAT_PLATFORM_WINDOWS | COMPAT_PLATFORM_MACOS;
+    depot_answer = 1;
+    np_compat_platform_join(x);
+    check(depot_app == NULL, "an app that lists macos is not checked");
+
+    uint32_t saved = valid_platforms[VP_ADD_BL - 1];
+    valid_platforms[VP_ADD_BL - 1] = 0xaa1403e0;
+    check(np_compat_probe_platform_join((uintptr_t)valid_platforms) == 0,
+          "an oslist call on another register is refused");
+    valid_platforms[VP_ADD_BL - 1] = saved;
+    np_compat_probe_platform_join((uintptr_t)valid_platforms);
+
+    valid_platforms[VP_DEPOT_BL - 1] = 0xaa1403e1;
+    check(np_compat_probe_platform_join((uintptr_t)valid_platforms) == 0,
+          "a depot call on another app register is refused");
+    valid_platforms[VP_DEPOT_BL - 1] = 0xaa1503e1;
+    x[19] = COMPAT_PLATFORM_WINDOWS;
+    depot_app = NULL;
+    np_compat_platform_join(x);
+    check(depot_app == NULL, "a refused probe leaves the join inert");
+
+    static const struct { int at; uint32_t word; const char *why; } refusals[] = {
+        { VP_ADD_BL + 1,   0x321d03de, "platform bits outside the saved context are refused" },
+        { VP_DEPOT_BL + 1, 0x34000180, "a depot check that does not fall through to the join is refused" },
+        { 22,              0x372002a0, "a skip on another platform bit is refused" },
+    };
+    for (size_t r = 0; r < sizeof refusals / sizeof refusals[0]; r++) {
+        int at = refusals[r].at;
+        uint32_t kept = valid_platforms[at];
+        valid_platforms[at] = refusals[r].word;
+        check(np_compat_probe_platform_join((uintptr_t)valid_platforms) == 0, refusals[r].why);
+        valid_platforms[at] = kept;
+    }
+
+    valid_platforms[VP_DEPOT_BL - 1] = 0xaa0903e1;
+    valid_platforms[VP_ADD_BL - 1]   = 0xaa0903e0;
+    check(np_compat_probe_platform_join((uintptr_t)valid_platforms) == 0,
+          "an app held in a register a call clobbers is refused");
+    valid_platforms[VP_DEPOT_BL - 1] = 0xaa1503e1;
+    valid_platforms[VP_ADD_BL - 1]   = 0xaa1503e0;
+    check(np_compat_probe_platform_join((uintptr_t)valid_platforms) == (uintptr_t)&valid_platforms[VP_JOIN],
+          "the fixture is whole again after the refusals");
+
+    enum { VP_LEN = sizeof valid_platforms / sizeof valid_platforms[0] };
+    static uint32_t pair[2 * VP_LEN];
+    memcpy(pair, valid_platforms, sizeof valid_platforms);
+    memcpy(pair + VP_LEN, valid_platforms, sizeof valid_platforms);
+    pair[VP_LEN + VP_DEPOT_BL] = enc_bl(&pair[VP_LEN + VP_DEPOT_BL], (const void *)stub_has_depot);
+    pair[VP_LEN + VP_ADD_BL]   = enc_bl(&pair[VP_LEN + VP_ADD_BL], (const void *)stub_add_os);
+    check(np_compat_probe_platform_join((uintptr_t)(pair + VP_LEN)) == (uintptr_t)&pair[VP_LEN + VP_JOIN],
+          "the copy after the RET probes clean on its own");
+    pair[VP_ADD_BL + 1] = 0xd503201f;
+    check(np_compat_probe_platform_join((uintptr_t)pair) == 0,
+          "the probe stops at the RET rather than reading into the next function");
+
+    check(np_compat_probe_platform_join((uintptr_t)valid_platforms_october) ==
+              (uintptr_t)&valid_platforms_october[VP_JOIN] && g_join.depots_off == 0x38f0 &&
+              g_join.depots_ptr_off == 0x300 && g_join.mgr_reg == 22 && g_join.app_reg == 21 &&
+              g_join.bits_reg == 19,
+          "the october client probes to the same join with its own depot table offset");
+    np_compat_probe_platform_join((uintptr_t)valid_platforms);
+}
+
 static const uint32_t yld_release[] = {
     0xd10243ff, 0xa9036ffc, 0xa90467fa, 0xa9055ff8, 0xa90657f6, 0xa9074ff4, 0xa9087bfd, 0x910203fd,
     0xaa0103f4, 0xaa0003f3, 0xf0007fe8, 0xf9401508, 0xb9400108, 0x340000e8, 0x900077c0, 0x91140c00,
@@ -319,6 +466,56 @@ static void enabled_cases(void) {
     check(np_compat_probe_enabled_off(0) == 0, "no function is refused");
 }
 
+static uintptr_t redirected_site;
+static void *redirected_to;
+
+int np_redirect_code(uintptr_t site, void *target, const char *what) {
+    (void)what;
+    redirected_site = site;
+    redirected_to = target;
+    return 1;
+}
+
+static void getter_cases(void) {
+    static uintptr_t vtable[2];
+    static uint8_t manager[0x1000];
+    struct mach_header_64 mh = {0};
+    g_enabled_off = 0x7C0;
+    stub_text = (uintptr_t)code;
+    stub_text_size = sizeof code;
+    stub_vptr = (uintptr_t)vtable;
+
+    for (int i = 0; i < CODE_WORDS; i++) code[i] = NOP;
+    code[0] = ldrb(0, 0x7C8, 0);
+    code[1] = 0xD65F03C0u;
+    vtable[0] = (uintptr_t)code;
+    redirected_site = 0;
+    check(np_compat_bind_manager(&mh, 0, (uintptr_t)code) == 0 && !redirected_site,
+          "a first virtual reading some other byte is left alone");
+
+    vtable[0] = (uintptr_t)code + sizeof code;
+    check(np_compat_bind_manager(&mh, 0, (uintptr_t)code) == 0,
+          "a first virtual outside the code is left alone");
+
+    code[0] = ldrb(0, 0x7C0, 0);
+    vtable[0] = (uintptr_t)code;
+    check(np_compat_bind_manager(&mh, 0, (uintptr_t)code) == 1 && redirected_site == (uintptr_t)code
+          && vtable[0] == (uintptr_t)code,
+          "the bare flag read is redirected and the vtable is left as it is");
+    memcpy(manager, &stub_vptr, sizeof stub_vptr);
+    check(np_compat_is_manager(manager) && !np_compat_is_manager(code),
+          "only an object with the manager's vtable counts as the manager");
+    check(((uint64_t (*)(void *))redirected_to)(manager) == 1 && manager[0x7C0] == 1,
+          "the replacement says yes and sets the flag");
+    static uint8_t other[0x1000];
+    other[0x7C0] = 0;
+    check(((uint64_t (*)(void *))redirected_to)(other) == 0 && other[0x7C0] == 0,
+          "another object reaching the same code reads its own byte and is not written");
+
+    stub_text = stub_vptr = 0;
+    g_enabled_off = COMPAT_MANAGER_ENABLED_OFF;
+}
+
 // A manager holding `count` entries, the one at `named_slot` carrying the tool name.
 static uint8_t manager[0x400];
 static uint8_t entries[(COMPAT_MANAGER_TOOLS_HEADROOM + 64) * (COMPAT_TOOL_STRIDE + 256)];
@@ -333,6 +530,33 @@ static void *build_manager(uint32_t count, int named_slot) {
         *(const char **)(entry + COMPAT_TOOL_NAME_OFF) = TOOL_DIR_NAME;
     }
     return manager;
+}
+
+static void mac_tool_cases(void) {
+    static const struct { const char *name, *from, *to; } tool[] = {
+        { "fexmac", "macos", "macos" }, { "winwine", "windows", "macos" },
+        { "both", "windows,macos", "macos" }, { "nolist", NULL, NULL },
+        { "back", "macos", "windows" }, { NULL, "macos", "macos" }, { "native", "macos", "macos" },
+    };
+    const char *names[8];
+    void *saved = g_manager;
+    g_manager = NULL;
+    check(np_compat_mac_tools(names, 8) == 0, "no manager has no tools");
+    for (int shift = 0; shift <= 8; shift += 8) {
+        g_tool_shift = shift;
+        g_manager = build_manager(7, -1);
+        for (size_t i = 0; i < 7; i++) {
+            uint8_t *e = entries + i * np_compat_tool_stride();
+            *(const char **)(e + np_compat_tool_off(COMPAT_TOOL_NAME_OFF)) = tool[i].name;
+            *(const char **)(e + np_compat_tool_off(COMPAT_TOOL_FROM_OSLIST_OFF)) = tool[i].from;
+            *(const char **)(e + np_compat_tool_off(COMPAT_TOOL_TO_OSLIST_OFF)) = tool[i].to;
+        }
+        check(np_compat_mac_tools(names, 8) == 2 && strcmp(names[0], "fexmac") == 0
+              && strcmp(names[1], "native") == 0, "only tools with the expected OS lists are returned");
+        check(np_compat_mac_tools(names, 1) == 1, "returns no more names than requested");
+    }
+    g_tool_shift = 0;
+    g_manager = saved;
 }
 
 static void manager_cases(void) {
@@ -540,6 +764,38 @@ static void put_file(const char *path, const char *text) {
     fclose(f);
 }
 
+static void native_tool_cases(void) {
+    static const char home[] = "out/compatcheck-native-home";
+
+    if (system("rm -rf out/compatcheck-native-home && mkdir -p "
+               "'out/compatcheck-native-home/Library/Application Support/Steam'") != 0) {
+        check(0, "the native tool fixture can be made");
+        return;
+    }
+    home_override = home;
+    g_tool_list_present = 0;
+    g_tool_count = 0;
+
+    check(np_compat_ensure_tool_manifest() == 0, "the manifest pass succeeds with no tool list");
+
+    char p[640];
+    snprintf(p, sizeof(p), "%s/Library/Application Support/Steam/compatibilitytools.d/np-native/run", home);
+    check(access(p, X_OK) == 0, "and installs the native tool's shim anyway, executable");
+
+    snprintf(p, sizeof(p),
+             "%s/Library/Application Support/Steam/compatibilitytools.d/np-native/compatibilitytool.vdf", home);
+    FILE *f = fopen(p, "r");
+    char vdf[1024] = "";
+    if (f) { vdf[fread(vdf, 1, sizeof(vdf) - 1, f)] = 0; fclose(f); }
+    check(strstr(vdf, "\"from_oslist\" \"macos\"") != NULL,
+          "declaring macos, which is what puts it on a mac build's dropdown");
+
+    snprintf(p, sizeof(p), "%s/Library/Application Support/Steam/compatibilitytools.d/np-native/build", home);
+    check(access(p, F_OK) != 0, "and no build file, so it is never adopted as a runner");
+
+    home_override = NULL;
+}
+
 static void adopted_tool_cases(void) {
     static const char list[] = "out/compatcheck-adopt-list";
     static const char root[] = "out/compatcheck-adopt";
@@ -555,6 +811,7 @@ static void adopted_tool_cases(void) {
         { "nonl",           "26.3.0.39832",            NULL,        1 },
         { "crlf",           "26.3.0.39832\r\n",        NULL,        1 },
         { "arcfexn",        "27.0.0.40921-fex\n",      "rosetta",   1 },
+        { "np-native",      NULL,                      "native\n",  1 },
     };
     if (system("rm -rf out/compatcheck-adopt") != 0 || mkdir(root, 0755) != 0) {
         check(0, "the adopted tool fixture can be made");
@@ -583,13 +840,6 @@ static void adopted_tool_cases(void) {
     check(np_compat_load_tool_list(list, root) == 2, "the adopted tool list loads");
     check(np_compat_adopt_tools(root) == 4,
           "only a tool with a compatibilitytool.vdf and a build file naming a listed build is adopted");
-    check(np_compat_runs_tool("'/t/compatibilitytools.d/arc/.'/run waitforexitandrun  '/g/game.exe'"),
-          "an adopted tool's launch gets the shell, so its launch options apply");
-    check(!np_compat_runs_tool("'/t/compatibilitytools.d/arcx/.'/run waitforexitandrun  '/g/game.exe'"),
-          "a folder that only starts with an adopted tool's name is not that tool");
-    check(!np_compat_runs_tool("'/t/compatibilitytools.d/stray/.'/run waitforexitandrun  '/g/game.exe'"),
-          "a folder that was not adopted is not a tool launch");
-
     const char *names[8], *builds[8], *archs[8];
     size_t n = np_compat_tool_builds(names, builds, archs, 8);
     check(n == 6 && strcmp(names[0], "notproton") == 0 && strcmp(names[1], "notproton-26.3") == 0,
@@ -610,6 +860,11 @@ static void adopted_tool_cases(void) {
     check(arcfexr, "a flavor file is honoured the way the run script reads it");
     check(!unread, "a build file the run script's read would come up empty on is not adopted");
     check(arcfexn, "a flavor file the run script's read would come up empty on is ignored");
+
+    const char *fnames[16], *flavors[16];
+    size_t fn = np_compat_tool_flavors(fnames, flavors, 16);
+    check(fn > 0 && strcmp(fnames[fn - 1], "np-native") == 0 && strcmp(flavors[fn - 1], "native") == 0,
+          "the panel learns the native tool's flavor");
 
     const char *fex[4] = { NULL, NULL, NULL, NULL };
     check(np_compat_fex_tools(fex, 4) == 3 && strcmp(fex[0], "notproton") == 0
@@ -636,14 +891,19 @@ static void tool_launch_cases(void) {
         "'/tools/compatibilitytools.d/notproton-fex-rosetta/.'/run run ",
         "'/tools/compatibilitytools.d/notproton'/run waitforexitandrun  '/g/game.exe'",
         "'/Volumes/Ext/Steam/compatibilitytools.d/notproton/.'/run waitforexitandrun '/g/game.exe'",
+        "'/tools/compatibilitytools.d/proton-other/.'/run waitforexitandrun '/g/game.exe'",
+        "WINEMSYNC=1 '/tools/compatibilitytools.d/fexmac/.'/run waitforexitandrun '/g/hl2.sh' -game hl2",
+        "'/tools/compatibilitytools.d/notproton'/other '/g/game.exe'",
+        "'/tools/compatibilitytools.d/native/.'/native_run",
     };
     static const char *native[] = {
         "'/g/Game.app' -windowed",
         "'/g/Game.app/Contents/MacOS/Game'",
-        "'/tools/compatibilitytools.d/proton-other/.'/run waitforexitandrun '/g/game.exe'",
         "'/tools/compatibilitytools.d/notproton/Game' -x",
         "'/tools/compatibilitytools.d/notproton/sub/.'/run waitforexitandrun '/g/game.exe'",
-        "'/tools/compatibilitytools.d/notproton'/other '/g/game.exe'",
+        "'/tools/compatibilitytools.d/.'/run waitforexitandrun '/g/game.exe'",
+        "'/tools/compatibilitytools.d/fexmac/.'/ '/g/game.exe'",
+        "'/g/compatibilitytools.d/Game.app'",
         "",
     };
     for (size_t i = 0; i < sizeof(tool) / sizeof(tool[0]); i++)
@@ -651,6 +911,49 @@ static void tool_launch_cases(void) {
     for (size_t i = 0; i < sizeof(native) / sizeof(native[0]); i++)
         check(!np_compat_runs_tool(native[i]), native[i]);
     check(!np_compat_runs_tool(NULL), "no command line is no tool launch");
+}
+
+static uint8_t *g_app_tool;
+
+static void *stub_tool_for_app(void *mgr, uint32_t appid) {
+    (void)mgr;
+    return appid == 7 ? g_app_tool : NULL;
+}
+
+static void app_tool_cases(void) {
+    static const struct { const char *dir; int want; } dirs[] = {
+        { "/t/compatibilitytools.d/notproton", 1 },
+        { "/t/compatibilitytools.d/fexmac", 1 },
+        { "/t/compatibilitytools.d/np-native/", 1 },
+        { "/t/compatibilitytools.d/proton-other/.", 1 },
+        { "/t/steamapps/common/Proton 9.0", 0 },
+        { "/t/compatibilitytools.d/fexmac/sub", 0 },
+        { "/t/compatibilitytools.d/", 0 },
+        { NULL, 0 },
+    };
+    void *saved = g_manager;
+    g_manager = build_manager(1, -1);
+    g_app_tool = entries;
+    np_compat_set_find_tool_fn((uintptr_t)stub_tool_for_app);
+    for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]); i++) {
+        *(const char **)(entries + np_compat_tool_off(COMPAT_TOOL_INSTALL_OFF)) = dirs[i].dir;
+        check(np_compat_app_runs_any_tool(7) == dirs[i].want, dirs[i].dir ? dirs[i].dir : "no install folder");
+        if (dirs[i].dir) {
+            char cmd[256];
+            size_t len = strlen(dirs[i].dir);
+            while (len && (dirs[i].dir[len - 1] == '/' || dirs[i].dir[len - 1] == '.')) len--;
+            snprintf(cmd, sizeof cmd, "'%.*s/.'/run waitforexitandrun '/g/game.exe'", (int)len, dirs[i].dir);
+            check(np_compat_runs_tool(cmd) == dirs[i].want, "its launch gets the shell exactly when its arguments are doubled");
+        }
+    }
+    check(!np_compat_app_runs_any_tool(8), "an app with no tool has nothing doubled");
+    check(!np_compat_resolves_no_tool(g_manager, 7), "an app with a tool keeps compat on");
+    check(np_compat_resolves_no_tool(g_manager, 8), "an app with no tool turns compat off");
+    check(!np_compat_resolves_no_tool(g_manager, 0), "appid zero is left to the client");
+    check(!np_compat_resolves_no_tool(NULL, 8), "no manager is left to the client");
+    np_compat_set_find_tool_fn(0);
+    check(!np_compat_resolves_no_tool(g_manager, 8), "no lookup is left to the client");
+    g_manager = saved;
 }
 
 static int put(const char *dir, const char *name, const char *text) {
@@ -986,14 +1289,19 @@ int main(void) {
     concurrent_fallback_cases();
     probe_cases();
     oslist_cases();
+    platform_join_cases();
     head_shift_cases();
     unreadable_name_cases();
     enabled_cases();
+    getter_cases();
     manager_cases();
+    mac_tool_cases();
     registration_cases();
     tool_list_cases();
     adopted_tool_cases();
+    native_tool_cases();
     tool_launch_cases();
+    app_tool_cases();
     stale_tool_cases();
     installed_fn_cases();
     shortcut_probe_cases();

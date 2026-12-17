@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <mach-o/loader.h>
 
 #include "../util/buildid.h"
 
@@ -73,15 +74,23 @@ int  np_compat_adopt_tools(const char *tools_dir);
 int  np_compat_ensure_tool_manifest(void);
 void np_compat_force_enable(void *compat_mgr);
 
+// Swaps vtable slot 0 (the enabled getter) so Steam can't read the flag while it's still 0.
+int  np_compat_bind_manager(const struct mach_header_64 *mh, intptr_t slide,
+                            uintptr_t bis_enabled);
+bool np_compat_is_manager(const void *obj);
+
 // Platform bitmask for an app. Reports 0 when the function was not resolved,
 // which reads as "cannot say" rather than as every platform at once.
 void     np_compat_set_valid_platforms_fn(uintptr_t get_valid_platforms);
 uint32_t np_compat_valid_platforms(void *compat_mgr, uint32_t appid);
+uintptr_t np_compat_probe_platform_join(uintptr_t get_valid_platforms);
+void      np_compat_platform_join(uint64_t *x);
 
 // The tool an app will run under: user mapping if present, CrossOver default
 // otherwise. Goes through the same function the launch path uses.
 void  np_compat_set_find_tool_fn(uintptr_t find_tool_for_target_app);
 void *np_compat_tool_for_app(void *compat_mgr, uint32_t appid);
+bool  np_compat_resolves_no_tool(void *compat_mgr, uint32_t appid);
 
 // The tool from the client's own mapping alone, without the CrossOver default.
 // The properties page needs the two apart to show absence vs. choice.
@@ -137,6 +146,9 @@ const char *np_compat_fallback_tool_name(void);
 size_t np_compat_fex_tools(const char **names, size_t max);
 size_t np_compat_tool_builds(const char **names, const char **builds, const char **archs,
                              size_t max);
+size_t np_compat_tool_flavors(const char **names, const char **flavors, size_t max);
+
+size_t np_compat_mac_tools(const char **names, size_t max);
 
 typedef struct {
     const char *name;
@@ -154,11 +166,14 @@ uint32_t np_compat_manager_tools_max(void);
 // Absolute path to the directory of the first tool in the app's list, or NULL.
 const char *np_compat_tool_dir(void);
 
-// True when the launch command runs a NotProton compatibility tool.
+// True when the launch command runs any compatibility tool.
 int np_compat_runs_tool(const char *cmd);
 
 // True when the app is set to run with a NotProton compatibility tool.
 int np_compat_app_runs_tool(uint32_t appid);
+
+// True when the app's tool is a folder directly in compatibilitytools.d.
+int np_compat_app_runs_any_tool(uint32_t appid);
 
 // NULL when the app doesn't have a Steam Play compatibility tool.
 const char *np_compat_app_tool_dir(uint32_t appid);

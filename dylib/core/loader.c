@@ -8,7 +8,6 @@
 #include "../hooks/hooks.h"
 #include "../feats/ceg.h"
 #include "../feats/compat.h"
-#include "../feats/input_access.h"
 #include "dobby.h"
 
 #include <stdio.h>
@@ -107,6 +106,17 @@ static void sigdb_path_for(char *buf, size_t buf_size) {
     snprintf(buf, buf_size, "%s/<none>.json", dir);
 }
 
+#define RUMBLE_OFF_MARKER   "rumble-off"
+#define INPUTGEN_OFF_MARKER "inputgen-off"
+
+static int opted_out(const char *marker) {
+    const char *home = np_home_dir();
+    if (!home) return 0;
+    char path[512];
+    np_support_path(path, sizeof(path), home, marker);
+    return access(path, F_OK) == 0;
+}
+
 static pthread_t g_install;
 static int       g_install_started;
 static int       g_active;
@@ -153,8 +163,6 @@ static pthread_mutex_t g_client_lock = PTHREAD_MUTEX_INITIALIZER;
 static int g_client_done;
 
 static void install_steamclient_locked(const struct mach_header_64 *mh, intptr_t slide) {
-    np_input_access_check();
-
     uintptr_t text_base = 0;
     size_t text_size = 0;
 
@@ -166,6 +174,16 @@ static void install_steamclient_locked(const struct mach_header_64 *mh, intptr_t
     NP_LOG("install_thread: %s __TEXT @ 0x%lx (%zu bytes) slide=0x%lx",
            STEAMCLIENT_DYLIB, (unsigned long)text_base, text_size,
            (unsigned long)slide);
+
+    if (opted_out(RUMBLE_OFF_MARKER))
+        NP_LOG("[rumble] switched off in the app, nothing installed");
+    else
+        np_hooks_rumble_install(mh, slide);
+
+    if (opted_out(INPUTGEN_OFF_MARKER))
+        NP_LOG("[inputgen] switched off in the app, nothing installed");
+    else
+        np_hooks_inputgen_install(mh, slide);
 
     np_sigdb_t sigdb = {0};
 
@@ -244,6 +262,8 @@ static void install_dlopen_hook(void) {
 
 static void *install_thread(void *unused) {
     (void)unused;
+
+    np_hooks_access_install();
 
     NP_LOG("install_thread: waiting for %s", STEAMCLIENT_DYLIB);
 
