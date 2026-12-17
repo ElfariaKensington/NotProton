@@ -96,7 +96,7 @@ is "settings after a non-UTF-8 value are forwarded" "--env DXVK_HUD=1 " "$after_
 echo "== Rosetta-only settings on arm64 Wine =="
 drop=$(sed -n '/^np_dropped=""$/,/^fi$/p' "$SRC")
 [ -n "$drop" ] || { echo "FAIL: the arm64 settings block was not found"; exit 1; }
-defaults=$(sed -n '/^np_from_defaults() {$/,/^np_dropped=""$/p' "$SRC")
+defaults=$(sed -n '/^np_d3dmetal_ok() {$/,/^}$/p; /^np_from_defaults() {$/,/^np_dropped=""$/p' "$SRC")
 [ -n "$defaults" ] || { echo "FAIL: the defaults block was not found"; exit 1; }
 verb=run
 eval "$defaults"
@@ -127,6 +127,28 @@ eval "$drop"
 is "other backends stay" "CX_GRAPHICS_BACKEND DXMT_CONFIG " "$(seen)"
 is "nothing to ignore logs nothing" "" "$np_dropped"
 unset -v CX_GRAPHICS_BACKEND DXMT_CONFIG
+d3dm_root="$work/d3dm runner"
+mkdir -p "$d3dm_root/lib/apple_gptk/wine/aarch64-windows"
+: > "$d3dm_root/lib/apple_gptk/wine/aarch64-windows/d3d11.dll"
+set_all
+wine_unix="$d3dm_root/lib/wine/aarch64-unix"
+eval "$drop"
+is "arm64 Wine with an arm64 D3DMetal keeps it" "CX_GRAPHICS_BACKEND D3DM_ENABLE_METALFX DXMT_CONFIG " "$(seen)"
+is "and still drops the Rosetta setting" "ROSETTA_ADVERTISE_AVX" "$np_dropped"
+unset -v CX_GRAPHICS_BACKEND D3DM_ENABLE_METALFX DXMT_CONFIG
+
+echo "== plugin libraries saved for another tool =="
+export NOTPROTON_PLUGIN_LIBS=/stale.dylib NOTPROTON_PLUGIN_PATCHES=X:a.dll:90=cc NOTPROTON_PLUGIN_DLLS="X	a.exe	/a.dll"
+eval "$defaults"
+is "a saved plugin list does not reach Wine" "unset" "$(sh -c 'printf %s "${NOTPROTON_PLUGIN_LIBS-unset}"')"
+is "nor patches or Windows DLLs from launch options" "unset unset" \
+  "$(sh -c 'printf "%s %s" "${NOTPROTON_PLUGIN_PATCHES-unset}" "${NOTPROTON_PLUGIN_DLLS-unset}"')"
+unset -v NOTPROTON_PLUGIN_LIBS NOTPROTON_PLUGIN_PATCHES NOTPROTON_PLUGIN_DLLS
+clear_at=$(grep -n '^unset -v NOTPROTON_PLUGIN_LIBS NOTPROTON_PLUGIN_PATCHES NOTPROTON_PLUGIN_DLLS$' "$SRC" | cut -d: -f1)
+# shellcheck disable=SC2016
+wine_at=$(grep -nE '"\$(WINELOADER|WINESERVER)" ' "$SRC" | grep -v '\[ ' | head -1 | cut -d: -f1)
+[ "${clear_at:-999999}" -lt "$wine_at" ] ||
+  bad "the saved list is cleared before Wine can start" "< $wine_at" "${clear_at:-missing}"
 
 echo "== Rosetta AVX =="
 wine_unix="/R R/lib/wine/x86_64-unix"
@@ -274,6 +296,19 @@ is "a last line without a newline is read" "1 0" "$WINEMSYNC $FEX_X87REDUCEDPREC
 is "FEX skips the Rosetta-only settings" "unset unset" "${D3DM_ENABLE_METALFX-unset} ${CX_GRAPHICS_BACKEND-unset}"
 eval "$drop"
 is "a defaulted x87 is logged as one" "defaults-fex" "$fex_from"
+clear
+wine_unix="$d3dm_root/lib/wine/aarch64-unix"
+eval "$defaults"
+is "FEX takes the D3DMetal defaults when the runner has an arm64 D3DMetal" "1 d3dmetal unset" \
+  "${D3DM_ENABLE_METALFX-unset} ${CX_GRAPHICS_BACKEND-unset} ${ROSETTA_ADVERTISE_AVX-unset}"
+wine_unix="/R R/lib/wine/aarch64-unix"
+clear
+printf 'CX_X86_EMULATOR=crossarch\n' > "$np_support/defaults-fex"
+eval "$defaults"
+is "FEX takes the emulator default" "crossarch" "${CX_X86_EMULATOR-unset}"
+export CX_X86_EMULATOR=auto
+eval "$defaults"
+is "Automatic leaves the emulator unset" "unset" "${CX_X86_EMULATOR-unset}"
 clear
 rm -f "$np_support/defaults-fex"
 eval "$defaults"
