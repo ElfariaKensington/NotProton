@@ -197,6 +197,34 @@
         }
       }
     },
+    "%@ could not be moved to the Trash. %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ could not be moved to the Trash. %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ could not be moved to the Trash. %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ could not be moved to the Trash. %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ could not be moved to the Trash. %@"
+          }
+        }
+      }
+    },
     "%@ could not be read as a property list." : {
       "localizations" : {
         "de" : {
@@ -501,6 +529,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 在 %@ 处没有游戏容器。"
+          }
+        }
+      }
+    },
+    "%@ has not been set up yet. Launch the game from Steam first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ has not been set up yet. Launch the game from Steam first."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ has not been set up yet. Launch the game from Steam first."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ has not been set up yet. Launch the game from Steam first."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ has not been set up yet. Launch the game from Steam first."
           }
         }
       }
@@ -1300,6 +1356,34 @@
         }
       }
     },
+    "%lld plugins" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld plugins"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld plugins"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld plugins"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld plugins"
+          }
+        }
+      }
+    },
     "%lld selected: %@" : {
       "localizations" : {
         "de" : {
@@ -1492,6 +1576,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 个备份"
+          }
+        }
+      }
+    },
+    "1 plugin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "1 plugin"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "1 plugin"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "1 plugin"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "1 plugin"
           }
         }
       }
@@ -1888,6 +2000,62 @@
         }
       }
     },
+    "Add a plugin by putting its .conf file in the plugins folder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add a plugin by putting its .conf file in the plugins folder."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add a plugin by putting its .conf file in the plugins folder."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add a plugin by putting its .conf file in the plugins folder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add a plugin by putting its .conf file in the plugins folder."
+          }
+        }
+      }
+    },
+    "All games" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "All games"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "All games"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "All games"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "All games"
+          }
+        }
+      }
+    },
     "Allow Client Updates" : {
       "localizations" : {
         "de" : {
@@ -2084,6 +2252,34 @@
         }
       }
     },
+    "Any unsaved progress in the game will be lost." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Any unsaved progress in the game will be lost."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Any unsaved progress in the game will be lost."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Any unsaved progress in the game will be lost."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Any unsaved progress in the game will be lost."
+          }
+        }
+      }
+    },
     "App %@" : {
       "localizations" : {
         "de" : {
@@ -2196,6 +2392,34 @@
         }
       }
     },
+    "Are you sure you want to delete %@?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Are you sure you want to delete %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Are you sure you want to delete %@?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Are you sure you want to delete %@?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Are you sure you want to delete %@?"
+          }
+        }
+      }
+    },
     "Are you sure you want to delete these %lld backups?" : {
       "localizations" : {
         "de" : {
@@ -2248,6 +2472,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "确定要删除此备份吗？"
+          }
+        }
+      }
+    },
+    "Are you sure you want to delete this plugin?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Are you sure you want to delete this plugin?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Are you sure you want to delete this plugin?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Are you sure you want to delete this plugin?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Are you sure you want to delete this plugin?"
           }
         }
       }
@@ -3260,34 +3512,6 @@
         }
       }
     },
-    "Clear Steam's controller permission so macOS asks for it again." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Controller-Berechtigung von Steam zurücksetzen, damit macOS erneut danach fragt."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Effacer l'autorisation des manettes de Steam pour que macOS la redemande."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Azzera il permesso dei controller di Steam, così macOS lo chiede di nuovo."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除 Steam 的控制器权限，让 macOS 重新询问授权。"
-          }
-        }
-      }
-    },
     "Clone CrossOver" : {
       "localizations" : {
         "de" : {
@@ -3372,6 +3596,90 @@
         }
       }
     },
+    "Close everything running in Wine." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Close everything running in Wine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Close everything running in Wine."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Close everything running in Wine."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Close everything running in Wine."
+          }
+        }
+      }
+    },
+    "Closed %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Closed %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Closed %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Closed %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Closed %@."
+          }
+        }
+      }
+    },
+    "Closed everything that was running." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Closed everything that was running."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Closed everything that was running."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Closed everything that was running."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Closed everything that was running."
+          }
+        }
+      }
+    },
     "Compatibility Tool" : {
       "localizations" : {
         "de" : {
@@ -3396,6 +3704,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "兼容工具"
+          }
+        }
+      }
+    },
+    "Compatibility tool" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Compatibility tool"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Compatibility tool"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Compatibility tool"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Compatibility tool"
           }
         }
       }
@@ -3592,90 +3928,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仍然继续"
-          }
-        }
-      }
-    },
-    "Controller permission" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controller-Berechtigung"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autorisation des manettes"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permesso dei controller"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "控制器权限"
-          }
-        }
-      }
-    },
-    "Controller permission reset. Restart Steam so macOS asks again." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controller-Berechtigung zurückgesetzt. Starte Steam neu, damit macOS erneut fragt."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autorisation des manettes réinitialisée. Redémarrez Steam pour que macOS la redemande."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permesso dei controller azzerato. Riavvia Steam perché macOS lo chieda di nuovo."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "控制器权限已重置。请重启 Steam，让 macOS 重新询问权限。"
-          }
-        }
-      }
-    },
-    "Controller permission reset. macOS asks again when Steam starts." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controller-Berechtigung zurückgesetzt. macOS fragt beim nächsten Start von Steam erneut."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autorisation des manettes réinitialisée. macOS la redemandera au démarrage de Steam."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permesso dei controller azzerato. macOS lo chiederà di nuovo all'avvio di Steam."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "控制器权限已重置。下次启动 Steam 时，macOS 将重新询问权限。"
           }
         }
       }
@@ -4943,6 +5195,62 @@
         }
       }
     },
+    "Enable support for Rumble/Haptics when using Steam Input" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enable support for Rumble/Haptics when using Steam Input"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enable support for Rumble/Haptics when using Steam Input"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enable support for Rumble/Haptics when using Steam Input"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enable support for Rumble/Haptics when using Steam Input"
+          }
+        }
+      }
+    },
+    "Enable support for multiple simultaneous controllers when using Steam Input" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enable support for multiple simultaneous controllers when using Steam Input"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enable support for multiple simultaneous controllers when using Steam Input"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enable support for multiple simultaneous controllers when using Steam Input"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enable support for multiple simultaneous controllers when using Steam Input"
+          }
+        }
+      }
+    },
     "Extracting" : {
       "localizations" : {
         "de" : {
@@ -5051,6 +5359,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下载 Valve 组件"
+          }
+        }
+      }
+    },
+    "File" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "File"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "File"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "File"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "File"
           }
         }
       }
@@ -5219,6 +5555,34 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Game Controllers"
+          }
+        }
+      }
+    },
+    "Games" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Games"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Games"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Games"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Games"
           }
         }
       }
@@ -5951,6 +6315,34 @@
         }
       }
     },
+    "List the plugins again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "List the plugins again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "List the plugins again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "List the plugins again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "List the plugins again."
+          }
+        }
+      }
+    },
     "List the prefixes again and update their sizes." : {
       "localizations" : {
         "de" : {
@@ -6035,6 +6427,34 @@
         }
       }
     },
+    "Looking for plugins" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Looking for plugins"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Looking for plugins"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Looking for plugins"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Looking for plugins"
+          }
+        }
+      }
+    },
     "Looking for prefixes" : {
       "localizations" : {
         "de" : {
@@ -6091,6 +6511,34 @@
         }
       }
     },
+    "Missing %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Missing %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Missing %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Missing %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Missing %@"
+          }
+        }
+      }
+    },
     "Missing components: %@. Run make app-payload and build the app again." : {
       "localizations" : {
         "de" : {
@@ -6115,6 +6563,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "缺少组件：%@。请运行 make app-payload，然后重新构建应用。"
+          }
+        }
+      }
+    },
+    "Missing files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Missing files"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Missing files"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Missing files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Missing files"
           }
         }
       }
@@ -6259,6 +6735,174 @@
         }
       }
     },
+    "Move all %lld %@ plugins to the Trash?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move all %lld %@ plugins to the Trash?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move all %lld %@ plugins to the Trash?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move all %lld %@ plugins to the Trash?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move all %lld %@ plugins to the Trash?"
+          }
+        }
+      }
+    },
+    "Move the %@ plugin to the Trash?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move the %@ plugin to the Trash?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move the %@ plugin to the Trash?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move the %@ plugin to the Trash?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move the %@ plugin to the Trash?"
+          }
+        }
+      }
+    },
+    "Move the selected plugin to the Trash." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move the selected plugin to the Trash."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move the selected plugin to the Trash."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move the selected plugin to the Trash."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move the selected plugin to the Trash."
+          }
+        }
+      }
+    },
+    "Move to Trash" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move to Trash"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move to Trash"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move to Trash"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move to Trash"
+          }
+        }
+      }
+    },
+    "Move “%@” to the Trash?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move “%@” to the Trash?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move “%@” to the Trash?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move “%@” to the Trash?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move “%@” to the Trash?"
+          }
+        }
+      }
+    },
+    "Moved %@ to the Trash." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %@ to the Trash."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %@ to the Trash."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %@ to the Trash."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %@ to the Trash."
+          }
+        }
+      }
+    },
     "Name" : {
       "localizations" : {
         "de" : {
@@ -6367,6 +7011,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂无备份"
+          }
+        }
+      }
+    },
+    "No Plugins" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No Plugins"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No Plugins"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No Plugins"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No Plugins"
           }
         }
       }
@@ -7046,6 +7718,34 @@
         }
       }
     },
+    "Nothing was running." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nothing was running."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nothing was running."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nothing was running."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nothing was running."
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "de" : {
@@ -7158,6 +7858,34 @@
         }
       }
     },
+    "Open Plugins Folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open Plugins Folder"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open Plugins Folder"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open Plugins Folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open Plugins Folder"
+          }
+        }
+      }
+    },
     "Open System Settings" : {
       "localizations" : {
         "de" : {
@@ -7182,6 +7910,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开系统设置"
+          }
+        }
+      }
+    },
+    "Open the folder NotProton reads plugins from." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open the folder NotProton reads plugins from."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open the folder NotProton reads plugins from."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open the folder NotProton reads plugins from."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open the folder NotProton reads plugins from."
           }
         }
       }
@@ -7242,30 +7998,30 @@
         }
       }
     },
-    "Overlay shim" : {
+    "Overrides Application Support copy" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overlay-Shim"
+            "state" : "new",
+            "value" : "Overrides Application Support copy"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shim de l'overlay"
+            "state" : "new",
+            "value" : "Overrides Application Support copy"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shim dell'overlay"
+            "state" : "new",
+            "value" : "Overrides Application Support copy"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "游戏叠加层适配组件"
+            "state" : "new",
+            "value" : "Overrides Application Support copy"
           }
         }
       }
@@ -7406,6 +8162,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请先运行 CrossOver，然后重试。"
+          }
+        }
+      }
+    },
+    "Plugin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plugin"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plugin"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plugin"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plugin"
+          }
+        }
+      }
+    },
+    "Plugins" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plugins"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plugins"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plugins"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plugins"
+          }
+        }
+      }
+    },
+    "Plugins are not removed, you can remove those under the Plugins tab." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plugins are not removed, you can remove those under the Plugins tab."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plugins are not removed, you can remove those under the Plugins tab."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plugins are not removed, you can remove those under the Plugins tab."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plugins are not removed, you can remove those under the Plugins tab."
           }
         }
       }
@@ -7578,6 +8418,62 @@
         }
       }
     },
+    "Quit All Running Applications" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit All Running Applications"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit All Running Applications"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit All Running Applications"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit All Running Applications"
+          }
+        }
+      }
+    },
+    "Quit All Running Applications?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit All Running Applications?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit All Running Applications?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit All Running Applications?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit All Running Applications?"
+          }
+        }
+      }
+    },
     "RVA %@ falls in no mapped section of the %@ ntdll, so the %@ cannot be located." : {
       "localizations" : {
         "de" : {
@@ -7658,6 +8554,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "读取组件列表"
+          }
+        }
+      }
+    },
+    "Ready" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ready"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ready"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ready"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ready"
           }
         }
       }
@@ -8754,58 +9678,86 @@
         }
       }
     },
-    "Reset controller permission" : {
+    "Reset Steam's macOS Privacy & Security permissions (Needed for Steam Input/Remote Play)" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controller-Berechtigung zurücksetzen"
+            "state" : "new",
+            "value" : "Reset Steam's macOS Privacy & Security permissions (Needed for Steam Input/Remote Play)"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réinitialiser l'autorisation des manettes"
+            "state" : "new",
+            "value" : "Reset Steam's macOS Privacy & Security permissions (Needed for Steam Input/Remote Play)"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Azzeramento del permesso dei controller"
+            "state" : "new",
+            "value" : "Reset Steam's macOS Privacy & Security permissions (Needed for Steam Input/Remote Play)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "重置控制器权限"
+            "state" : "new",
+            "value" : "Reset Steam's macOS Privacy & Security permissions (Needed for Steam Input/Remote Play)"
           }
         }
       }
     },
-    "Resetting Steam's controller permission" : {
+    "Reset Steam's permissions" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controller-Berechtigung von Steam wird zurückgesetzt"
+            "state" : "new",
+            "value" : "Reset Steam's permissions"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réinitialisation de l'autorisation des manettes de Steam"
+            "state" : "new",
+            "value" : "Reset Steam's permissions"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Azzeramento del permesso dei controller di Steam"
+            "state" : "new",
+            "value" : "Reset Steam's permissions"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在重置 Steam 的控制器权限"
+            "state" : "new",
+            "value" : "Reset Steam's permissions"
+          }
+        }
+      }
+    },
+    "Resetting Steam's permissions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Resetting Steam's permissions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Resetting Steam's permissions"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Resetting Steam's permissions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Resetting Steam's permissions"
           }
         }
       }
@@ -9002,6 +9954,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在访达中显示"
+          }
+        }
+      }
+    },
+    "Rumble support is off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rumble support is off."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rumble support is off."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rumble support is off."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rumble support is off."
+          }
+        }
+      }
+    },
+    "Rumble support is on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rumble support is on."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rumble support is on."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rumble support is on."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rumble support is on."
           }
         }
       }
@@ -9538,6 +10546,34 @@
         }
       }
     },
+    "Show the selected plugin in the Finder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Show the selected plugin in the Finder."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Show the selected plugin in the Finder."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Show the selected plugin in the Finder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Show the selected plugin in the Finder."
+          }
+        }
+      }
+    },
     "Show the selected prefix in the Finder." : {
       "localizations" : {
         "de" : {
@@ -9845,6 +10881,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "位于 %@ 的 Steam 未连接。"
+          }
+        }
+      }
+    },
+    "Steam can't update" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam can't update"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam can't update"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam can't update"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam can't update"
+          }
+        }
+      }
+    },
+    "Steam can't update itself because this account isn't an administrator. From an administrator account, run Steam and let it update. Then install NotProton again here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam can't update itself because this account isn't an administrator. From an administrator account, run Steam and let it update. Then install NotProton again here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam can't update itself because this account isn't an administrator. From an administrator account, run Steam and let it update. Then install NotProton again here."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam can't update itself because this account isn't an administrator. From an administrator account, run Steam and let it update. Then install NotProton again here."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam can't update itself because this account isn't an administrator. From an administrator account, run Steam and let it update. Then install NotProton again here."
           }
         }
       }
@@ -10325,6 +11417,62 @@
         }
       }
     },
+    "Steam's permissions were reset. Restart Steam so macOS asks again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam's permissions were reset. Restart Steam so macOS asks again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam's permissions were reset. Restart Steam so macOS asks again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam's permissions were reset. Restart Steam so macOS asks again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam's permissions were reset. Restart Steam so macOS asks again."
+          }
+        }
+      }
+    },
+    "Steam's permissions were reset. Steam asks for them again when it needs them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam's permissions were reset. Steam asks for them again when it needs them."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam's permissions were reset. Steam asks for them again when it needs them."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam's permissions were reset. Steam asks for them again when it needs them."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam's permissions were reset. Steam asks for them again when it needs them."
+          }
+        }
+      }
+    },
     "Stopping Steam" : {
       "localizations" : {
         "de" : {
@@ -10349,6 +11497,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在停止 Steam"
+          }
+        }
+      }
+    },
+    "Support for multiple simultaneous controllers is off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Support for multiple simultaneous controllers is off."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Support for multiple simultaneous controllers is off."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Support for multiple simultaneous controllers is off."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Support for multiple simultaneous controllers is off."
+          }
+        }
+      }
+    },
+    "Support for multiple simultaneous controllers is on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Support for multiple simultaneous controllers is on."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Support for multiple simultaneous controllers is on."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Support for multiple simultaneous controllers is on."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Support for multiple simultaneous controllers is on."
           }
         }
       }
@@ -11529,30 +12733,30 @@
         }
       }
     },
-    "This tool is intended to repair a prefix after switching between Rosetta/FEX CrossOver." : {
+    "This tool is intended to repair a prefix after switching between Rosetta and ARM64 CrossOver." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses Tool soll ein Präfix nach dem Wechsel zwischen Rosetta- und FEX-CrossOver reparieren."
+            "state" : "new",
+            "value" : "This tool is intended to repair a prefix after switching between Rosetta and ARM64 CrossOver."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cet outil sert à réparer un préfixe après un passage entre CrossOver Rosetta et FEX."
+            "state" : "new",
+            "value" : "This tool is intended to repair a prefix after switching between Rosetta and ARM64 CrossOver."
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo strumento serve a riparare un prefisso dopo il passaggio tra CrossOver Rosetta e FEX."
+            "state" : "new",
+            "value" : "This tool is intended to repair a prefix after switching between Rosetta and ARM64 CrossOver."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "此工具用于修复在 Rosetta 与 FEX 版 CrossOver 之间切换后的游戏容器。"
+            "state" : "new",
+            "value" : "This tool is intended to repair a prefix after switching between Rosetta and ARM64 CrossOver."
           }
         }
       }
@@ -11693,6 +12897,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工具"
+          }
+        }
+      }
+    },
+    "Turning off rumble support" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning off rumble support"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning off rumble support"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning off rumble support"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning off rumble support"
+          }
+        }
+      }
+    },
+    "Turning off support for multiple simultaneous controllers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning off support for multiple simultaneous controllers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning off support for multiple simultaneous controllers"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning off support for multiple simultaneous controllers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning off support for multiple simultaneous controllers"
+          }
+        }
+      }
+    },
+    "Turning on rumble support" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning on rumble support"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning on rumble support"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning on rumble support"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning on rumble support"
+          }
+        }
+      }
+    },
+    "Turning on support for multiple simultaneous controllers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning on support for multiple simultaneous controllers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning on support for multiple simultaneous controllers"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning on support for multiple simultaneous controllers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turning on support for multiple simultaneous controllers"
           }
         }
       }
@@ -12574,30 +13890,58 @@
         }
       }
     },
-    "macOS did not reset %@ for Steam." : {
+    "macOS did not reset Steam's permissions, so Steam Input and Remote Play may not work. Reset them in Status." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS hat %@ für Steam nicht zurückgesetzt."
+            "state" : "new",
+            "value" : "macOS did not reset Steam's permissions, so Steam Input and Remote Play may not work. Reset them in Status."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS n'a pas réinitialisé %@ pour Steam."
+            "state" : "new",
+            "value" : "macOS did not reset Steam's permissions, so Steam Input and Remote Play may not work. Reset them in Status."
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS non ha azzerato %@ per Steam."
+            "state" : "new",
+            "value" : "macOS did not reset Steam's permissions, so Steam Input and Remote Play may not work. Reset them in Status."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 未能重置 Steam 的 %@ 权限。"
+            "state" : "new",
+            "value" : "macOS did not reset Steam's permissions, so Steam Input and Remote Play may not work. Reset them in Status."
+          }
+        }
+      }
+    },
+    "macOS did not reset Steam's permissions." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS did not reset Steam's permissions."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS did not reset Steam's permissions."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS did not reset Steam's permissions."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS did not reset Steam's permissions."
           }
         }
       }

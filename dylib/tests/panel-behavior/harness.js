@@ -28,6 +28,7 @@ const barrelFor = emit => Object.fromEntries(
 const FORMS = {
   component: { react: '\u0004', barrel: '\u0005' },
   statement: { react: '\u0003', barrel: '\u0004' },
+  'statement-ui': { react: '\u0003', ui: true },
 };
 
 // `fallback` and `fexTools` stand in for what the hook sets before the transform.
@@ -37,6 +38,7 @@ function panel(emit, form, globals = { document: { documentElement: { lang: 'en'
                  // What an install would carry. The panel renders for these and no others.
                  tools = ['notproton', 'notproton-26.3', 'notproton-fex', 'notproton-fex-rosetta',
                           'notproton-rosetta'],
+                 flavors,
                } = {}) {
   // Feature rows are handed over rather than read from disk, so a check reads the same
   // on any machine and says nothing about which features an install carries.
@@ -47,14 +49,18 @@ function panel(emit, form, globals = { document: { documentElement: { lang: 'en'
   if (showAll) env.NP_TEST_SHOW_ALL = '1';
   // A build the page was given is a tool the install carries, as it is in a real one,
   // where the settings page lists a subset of what the compatibility folder holds.
-  env.NP_TEST_TOOLS = [...new Set([...tools, ...(globals.MSCXBuilds || []).map(b => b && b.id),
-                                   ...fexTools])].filter(Boolean).join(',');
+  const all = [...new Set([...tools, ...(globals.MSCXBuilds || []).map(b => b && b.id),
+                           ...fexTools])].filter(Boolean);
+  env.NP_TEST_TOOLS = all.join(',');
+  env.NP_TEST_FLAVORS = (flavors
+    || all.map(n => n + '=' + (fexTools.includes(n) ? 'fex' : 'rosetta'))).join(',');
   const raw = execFileSync(emit, [form + (data ? '-data' : ''), fallback, ...fexTools],
                            { encoding: 'utf8', env }).trim();
   const barrel = barrelFor(emit);
   for (const n of drop) delete barrel[n];
   const f = FORMS[form];
-  const body = expand(raw, { [f.react]: names[0], [f.barrel]: names[1] });
+  const body = expand(raw, f.ui ? { [f.react]: names[0] } : { [f.react]: names[0], [f.barrel]: names[1] });
+  if (f.ui && !('MSCXUI' in globals)) globals.MSCXUI = barrel;
   const src = form === 'component' ? 'var ' + body.replace(/,$/, '') : body.replace(/;$/, '');
   const written = [];
   // A file dialog answers synchronously with the next entry in `files`, and rejects like Steam's when there is none.
@@ -88,6 +94,11 @@ function walk(node, out = []) {
   return out;
 }
 
+function liveList(feats, mac) {
+  return { document: { documentElement: { lang: 'en' } },
+           MSCXLive: { s: 0, r: {}, f: new Function('return ' + feats)(), v: [], m: mac } };
+}
+
 function details(launchOptions, over) {
   return Object.assign({
     unAppID: 287700,
@@ -115,4 +126,4 @@ function launchOptions(emit, globals = { document: { documentElement: { lang: 'e
   return build(react, barrel, globals);
 }
 
-module.exports = { panel, launchOptions, walk, details, runner, expand, FORMS };
+module.exports = { panel, launchOptions, walk, details, runner, expand, liveList, FORMS };

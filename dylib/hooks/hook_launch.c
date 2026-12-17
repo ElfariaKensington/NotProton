@@ -1,7 +1,9 @@
 // Makes Steam Play Launch Options function the way they do on Linux.
 #include "hooks.h"
+#include "../core/island.h"
 #include "../core/macho.h"
 #include "../feats/compat.h"
+#include "../feats/pluginlaunch.h"
 #include "../util/log.h"
 
 #include <dlfcn.h>
@@ -61,12 +63,18 @@ static char *np_launch_shell(const char *cmd, const char *shell, int max, const 
 static int np_hook_parse_shell(const char *cmd, void *argv, int max, const char **rest) {
     const char *shell   = getenv("STEAM_GAME_LAUNCH_SHELL");
     char       *wrapped = np_launch_shell(cmd, shell, max, rest);
+    char       *picked  = wrapped ? np_pluginlaunch_take(cmd) : NULL;
 
+    if (picked) {
+        free(wrapped);
+        wrapped = np_launch_shell(picked, shell, max, rest);
+    }
     if (wrapped)
-        NP_LOG("[launch] handed to %s: %s", shell ? shell : "/bin/sh -c", cmd);
+        NP_LOG("[launch] handed to %s: %s", shell ? shell : "/bin/sh -c", picked ? picked : cmd);
 
     int rc = orig_parse_shell(wrapped ? wrapped : cmd, argv, max, rest);
     free(wrapped);
+    free(picked);
     return rc;
 }
 
@@ -109,7 +117,7 @@ static uint64_t np_hook_vr_support(void *self, uint32_t appid, char **arguments)
     }
     uint64_t ret = orig(self, appid, arguments);
 
-    if (!np_shell_wrapped || !arguments || !*arguments || !np_compat_app_runs_tool(appid))
+    if (!np_shell_wrapped || !arguments || !*arguments || !np_compat_app_runs_any_tool(appid))
         return ret;
     size_t extra = np_count_backslashes(*arguments);
     if (!extra)
@@ -149,22 +157,13 @@ void np_hooks_launch_install(const struct mach_header_64 *mh, intptr_t slide) {
         return;
     }
 
-    // dlsym takes the name without the leading underscore the symbol table carries.
-    orig_parse_shell = (fn_parse_shell)dlsym(RTLD_DEFAULT, NP_PARSE_SYM_POSIX);
-    if (!orig_parse_shell) {
-        NP_WARN("[launch] V_ParseShellCommandLinePOSIX: unresolved, launches keep "
-                "running without a shell");
-        return;
-    }
-
-    int rebound = np_rebind_import(mh, slide, "_" NP_PARSE_SYM_POSIX,
-                                   (void *)np_hook_parse_shell);
-    np_shell_wrapped = rebound > 0;
-    if (rebound > 0)
-        NP_LOG("[launch] V_ParseShellCommandLinePOSIX: %d import slot(s) rebound", rebound);
+    np_shell_wrapped = np_redirect_import(mh, slide, NP_PARSE_SYM_POSIX, (void *)np_hook_parse_shell,
+                                          (void **)&orig_parse_shell, 1);
+    if (np_shell_wrapped)
+        NP_LOG("[launch] V_ParseShellCommandLinePOSIX: steamclient's calls come here");
     else
-        NP_WARN("[launch] V_ParseShellCommandLinePOSIX: no import slot in steamclient "
-                "(rc=%d), launches keep running without a shell", rebound);
+        NP_WARN("[launch] V_ParseShellCommandLinePOSIX: not redirected, launches keep running "
+                "without a shell");
 
     // Steam frees this string itself, so it has to be grown with Steam's allocator as a
     // plain realloc would crash.
