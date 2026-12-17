@@ -57,6 +57,55 @@ static void survives(char *const envp[], const char *const want[], const char *w
     free(got);
 }
 
+static void merges(char *const envp[], const char *const want[], const char *what) {
+    char **got = np_with_insert(envp);
+    if (!want) {
+        check(got == NULL, what);
+        free(got);
+        return;
+    }
+    if (!got) {
+        check(0, what);
+        return;
+    }
+    int i = 0;
+    for (; want[i] && got[i]; i++) {
+        if (strcmp(want[i], got[i]) != 0)
+            break;
+    }
+    check(want[i] == NULL && got[i] == NULL, what);
+    free(got);
+}
+
+static cpu_type_t spawned[4];
+
+static int record_spawn(pid_t *pid, const char *path, const posix_spawn_file_actions_t *fa,
+                        const posix_spawnattr_t *attr, char *const argv[], char *const envp[]) {
+    (void)pid; (void)path; (void)fa; (void)argv; (void)envp;
+    size_t count = 0;
+    memset(spawned, 0, sizeof spawned);
+    if (attr)
+        posix_spawnattr_getbinpref_np(attr, 4, spawned, &count);
+    return 0;
+}
+
+static void prefers(char *const envp[], const char *runtime, cpu_type_t first, cpu_type_t second,
+                    const char *what) {
+    np_rosetta_runtime = runtime;
+    orig_posix_spawn   = record_spawn;
+    orig_posix_spawnp  = record_spawn;
+    for (int p = 0; p < 2; p++) {
+        posix_spawnattr_t attr;
+        posix_spawnattr_init(&attr);
+        cpu_type_t steam[] = { CPU_TYPE_X86_64, CPU_TYPE_ARM64 };
+        size_t     set     = 0;
+        posix_spawnattr_setbinpref_np(&attr, 2, steam, &set);
+        (p ? np_hook_posix_spawnp : np_hook_posix_spawn)(NULL, "/bin/sh", NULL, &attr, NULL, envp);
+        check(spawned[0] == first && spawned[1] == second && spawned[2] == 0, what);
+        posix_spawnattr_destroy(&attr);
+    }
+}
+
 #define NP_DYLIB "/Applications/Steam.app/Contents/MacOS/notproton.dylib"
 #define OVERLAY  "/S/steamloader.dylib:/S/gameoverlayrenderer.dylib"
 
@@ -162,9 +211,47 @@ int main(void) {
     char *compat_plain[] = { (char *)"STEAM_COMPAT_DATA_PATH=/c", NULL };
     survives(compat_plain, NULL, "a compat launch without an insert is not copied");
 
+#define HOOK "/M/libmillennium_child_hook.dylib"
+    const char *added[] = { "PATH=/bin", "DYLD_INSERT_LIBRARIES=" NP_DYLIB, NULL };
+    char *bare[] = { (char *)"PATH=/bin", NULL };
+    merges(bare, added, "a missing insert is added");
+
+    char *millennium[] = { (char *)"PATH=/bin", (char *)"DYLD_INSERT_LIBRARIES=" HOOK,
+                           (char *)"HOME=/Users/x", NULL };
+    const char *both[] = { "PATH=/bin", "DYLD_INSERT_LIBRARIES=" HOOK ":" NP_DYLIB,
+                           "HOME=/Users/x", NULL };
+    merges(millennium, both, "notproton.dylib goes after Millennium's hook");
+
+    char *has_ours[] = { (char *)"DYLD_INSERT_LIBRARIES=" HOOK ":" NP_DYLIB, NULL };
+    merges(has_ours, NULL, "notproton.dylib isn't added twice");
+
+    char *blank[] = { (char *)"DYLD_INSERT_LIBRARIES=", NULL };
+    const char *filled[] = { "DYLD_INSERT_LIBRARIES=" NP_DYLIB, NULL };
+    merges(blank, filled, "an empty insert doesn't start with a colon");
+
+    char *bak[] = { (char *)"DYLD_INSERT_LIBRARIES=" NP_DYLIB ".bak", NULL };
+    const char *bak_ours[] = { "DYLD_INSERT_LIBRARIES=" NP_DYLIB ".bak:" NP_DYLIB, NULL };
+    merges(bak, bak_ours, "notproton.dylib.bak doesn't count");
+
+    np_insert_entry = (char *)"DYLD_INSERT_LIBRARIES=/a.dylib:" NP_DYLIB;
+    char *half[] = { (char *)"DYLD_INSERT_LIBRARIES=" HOOK ":" NP_DYLIB, NULL };
+    const char *rest[] = { "DYLD_INSERT_LIBRARIES=" HOOK ":" NP_DYLIB ":/a.dylib", NULL };
+    merges(half, rest, "only /a.dylib is added");
+
     np_insert_entry = NULL;
+    merges(millennium, NULL, "no notproton.dylib, nothing added");
     np_block_entry  = NULL;
     survives(with, NULL, "nothing is ours without an insert of our own");
+
+    const char *missing = "/nonexistent/libRosettaRuntime";
+    prefers(compat_plain, missing, CPU_TYPE_ARM64, CPU_TYPE_X86_64,
+            "a compat launch is arm64 first without Rosetta");
+    prefers(compat_plain, "/bin/sh", CPU_TYPE_X86_64, CPU_TYPE_ARM64,
+            "a compat launch stays as Steam asked with Rosetta");
+    prefers(plain, missing, CPU_TYPE_X86_64, CPU_TYPE_ARM64, "other launches stay as Steam asked");
+    check(np_hook_posix_spawn(NULL, "/bin/sh", NULL, NULL, NULL, compat_plain) == 0
+          && np_hook_posix_spawn(NULL, "/bin/sh", NULL, NULL, NULL, NULL) == 0,
+          "no attributes and no environment go through");
 
     if (failures) {
         printf("==> spawn env: %d check(s) failed\n", failures);
