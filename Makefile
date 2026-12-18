@@ -1043,24 +1043,37 @@ ICONGEN  := $(OUT_DIR)/icongen
 ICON_DOC := $(OUT_DIR)/NotProton.icon
 ICON_DIR := $(OUT_DIR)/icon
 ICON_CAR := $(ICON_DIR)/Assets.car
+ICON_ICNS := $(ICON_DIR)/NotProton.icns
 
-icon: $(ICON_CAR)
+icon: $(ICON_ICNS)
 
 $(ICONGEN): helpers/icon.swift
 	@mkdir -p $(OUT_DIR)
 	swiftc -O -o $@ $<
 	@echo "==> Built $@"
 
-$(ICON_CAR): $(ICONGEN)
+$(ICON_ICNS): $(ICONGEN)
 	rm -rf "$(ICON_DOC)" "$(ICON_DIR)"
 	$(ICONGEN) "$(ICON_DOC)"
 	@mkdir -p "$(ICON_DIR)"
 	xcrun actool "$(ICON_DOC)" --compile "$(ICON_DIR)" --platform macosx \
 		--minimum-deployment-target 15.0 --app-icon NotProton \
-		--output-partial-info-plist "$(ICON_DIR)/partial.plist" >/dev/null
+		--output-partial-info-plist "$(ICON_DIR)/partial.plist" >/dev/null || true
+	@if [ ! -f "$(ICON_ICNS)" ]; then \
+		iset="$(ICON_DIR)/NotProton.iconset"; \
+		mkdir -p "$$iset"; \
+		src="$(ICON_DOC)/Assets/sphere-core.png"; \
+		for sz in 16 32 128 256 512; do \
+			sips -z $$sz $$sz "$$src" --out "$$iset/icon_$${sz}x$${sz}.png" >/dev/null; \
+			sz2=$$((sz * 2)); \
+			sips -z $$sz2 $$sz2 "$$src" --out "$$iset/icon_$${sz}x$${sz}@2x.png" >/dev/null; \
+		done; \
+		iconutil -c icns "$$iset" -o "$(ICON_ICNS)"; \
+		rm -rf "$$iset"; \
+	fi
 	@echo "==> Built $@"
 
-app: app-payload $(ICON_CAR)
+app: app-payload $(ICON_ICNS)
 	swift build --package-path app -c release
 	rm -rf "$(APP_BUNDLE)"
 	@mkdir -p "$(APP_BUNDLE)/Contents/MacOS" "$(APP_BUNDLE)/Contents/Resources"
@@ -1089,8 +1102,8 @@ app: app-payload $(ICON_CAR)
 	fi
 	cp -R "$(APP_BUNDLE)/Contents/Resources/NotProtonApp_NotProtonApp.bundle/Contents/Resources/"*.lproj \
 		"$(APP_BUNDLE)/Contents/Resources/"
-	cp "$(ICON_DIR)/Assets.car" "$(ICON_DIR)/NotProton.icns" \
-		"$(APP_BUNDLE)/Contents/Resources/"
+	[ ! -f "$(ICON_DIR)/Assets.car" ] || cp "$(ICON_DIR)/Assets.car" "$(APP_BUNDLE)/Contents/Resources/"
+	cp "$(ICON_ICNS)" "$(APP_BUNDLE)/Contents/Resources/"
 	@missing=$$(cd "$(APP_PAYLOAD)" && find . -type f ! -name '.DS_Store' | sed 's|^\./||' \
 		| while read -r rel; do \
 			[ -s "$(CURDIR)/$(APP_BUNDLE_PAYLOAD)/$$rel" ] || echo "$$rel"; \
