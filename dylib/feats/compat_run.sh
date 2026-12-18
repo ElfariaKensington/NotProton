@@ -4027,7 +4027,7 @@ display_name_xml=$game_name_xml
 localized_arg=""
 uielement_arg=""
 # The copied Wine.app launch path skips our game-only session and cursor helpers.
-if [ -z "$user_dllpath" ] && [ "$np_single_icon" != 1 ] && [ ! -f "$np_cursor_helper" ]; then
+if { [ -z "$user_dllpath" ] || [ "${wine_unix##*/}" = aarch64-unix ]; } && [ "$np_single_icon" != 1 ] && [ ! -f "$np_cursor_helper" ]; then
   game_runner="$loader_root/runner"
   game_app="$game_runner/lib/wine/${wine_unix##*/}/wine.app"
   # Begone, unwanted Wine processes! Stay out of my dock!
@@ -4066,23 +4066,6 @@ if resolve_icon && cp -f "$icon_cache" "$loader_res/game.icns"; then
   icon_arg="  <key>CFBundleIconFile</key><string>game</string>"
 fi
 [ -n "$icon_arg" ] || echo "no icon resolved, launching without one" >> "$log" 2>&1 || true
-game_runner=""
-display_name_xml=$game_name_xml
-localized_arg=""
-uielement_arg=""
-if [ -z "$user_dllpath" ] || [ "${wine_unix##*/}" = aarch64-unix ]; then
-  game_runner="$loader_root/runner"
-  game_app="$game_runner/lib/wine/${wine_unix##*/}/wine.app"
-  # Begone, unwanted Wine processes! Stay out of my dock!
-  uielement_arg="  <key>LSUIElement</key><true/>"
-  # Trickery so that the running application (as shown in the dock) is shown with the game's name
-  display_name_xml=wine
-  localized_arg="  <key>LSHasLocalizedDisplayName</key><true/>
-  <key>CFBundleDevelopmentRegion</key><string>en</string>"
-elif [ "${NOTPROTON_HIDE_LAUNCHER_TILE:-0}" = "1" ]; then
-  uielement_arg="  <key>LSUIElement</key><true/>"
-  echo "launcher tile hidden by NOTPROTON_HIDE_LAUNCHER_TILE" >> "$log" 2>&1 || true
-fi
 if [ -n "$localized_arg" ]; then
   game_name_strings=$(printf '%s' "$game_name" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')
   for lproj in en Base; do
