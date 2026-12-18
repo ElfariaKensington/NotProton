@@ -1094,19 +1094,20 @@ app: app-payload $(ICON_ICNS)
 		"$(APP_BUNDLE)/Contents/MacOS/NotProtonApp"
 	cp -R "$$(swift build --package-path app -c release --show-bin-path)/NotProtonApp_NotProtonApp.bundle" \
 		"$(APP_BUNDLE)/Contents/Resources/"
-	@res="$(APP_BUNDLE)/Contents/Resources/NotProtonApp_NotProtonApp.bundle/Contents/Resources"; \
-	mkdir -p "$$res"; \
+	@bdir="$(APP_BUNDLE)/Contents/Resources/NotProtonApp_NotProtonApp.bundle"; \
+	if [ -d "$$bdir/Contents/Resources" ]; then res="$$bdir/Contents/Resources"; else res="$$bdir"; fi; \
 	if ! ls "$$res"/*.lproj >/dev/null 2>&1; then \
 		xcrun xcstringstool compile --output-directory "$$res" \
 			app/Sources/NotProtonApp/Resources/Localization/Localizable.xcstrings; \
-	fi
-	cp -R "$(APP_BUNDLE)/Contents/Resources/NotProtonApp_NotProtonApp.bundle/Contents/Resources/"*.lproj \
-		"$(APP_BUNDLE)/Contents/Resources/"
+	fi; \
+	cp -R "$$res"/*.lproj "$(APP_BUNDLE)/Contents/Resources/"
 	[ ! -f "$(ICON_DIR)/Assets.car" ] || cp "$(ICON_DIR)/Assets.car" "$(APP_BUNDLE)/Contents/Resources/"
 	cp "$(ICON_ICNS)" "$(APP_BUNDLE)/Contents/Resources/"
-	@missing=$$(cd "$(APP_PAYLOAD)" && find . -type f ! -name '.DS_Store' | sed 's|^\./||' \
+	@bp="$(CURDIR)/$(APP_BUNDLE_PAYLOAD)"; \
+	[ -d "$$bp" ] || bp="$(CURDIR)/$(APP_BUNDLE)/Contents/Resources/NotProtonApp_NotProtonApp.bundle/payload"; \
+	missing=$$(cd "$(APP_PAYLOAD)" && find . -type f ! -name '.DS_Store' | sed 's|^\./||' \
 		| while read -r rel; do \
-			[ -s "$(CURDIR)/$(APP_BUNDLE_PAYLOAD)/$$rel" ] || echo "$$rel"; \
+			[ -s "$$bp/$$rel" ] || echo "$$rel"; \
 		done); \
 	if [ -n "$$missing" ]; then \
 		echo "==> the bundle is missing staged payload, so the app would ship without it:" >&2; \
