@@ -152,7 +152,7 @@ if [ -n "$np_open" ]; then
   else
     set -- -n -W -a "$np_open" --args "$@"
   fi
-  unset np_log np_inserts np_open
+  unset np_log np_inserts np_open DYLD_INSERT_LIBRARIES
   exec open "$@"
 fi
 
@@ -163,6 +163,7 @@ if [ -n "$np_arch" ]; then
   if [ -n "$np_inserts" ]; then
     set -- -e "DYLD_INSERT_LIBRARIES=$np_inserts" "$@"
   fi
+  unset DYLD_INSERT_LIBRARIES
   set -- "$(command -v arch || echo /usr/bin/arch)" -"$np_arch" "$@"
 fi
 np_ownlaunch="$HOME/Library/Application Support/notproton/ownlaunch"
