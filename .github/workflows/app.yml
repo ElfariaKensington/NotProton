@@ -17,14 +17,16 @@ env:
 jobs:
   build:
     name: full app build
-    runs-on: xcode-27
-    timeout-minutes: 30
+    runs-on: macos-26
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
       - name: Record the toolchain
         run: |
-          sudo xcode-select -s /Applications/Xcode_27.0.app
+          if [ -d /Applications/Xcode_27.0.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.0.app
+          fi
           xcodebuild -version
           swift --version
           echo "macOS SDK $(xcrun --sdk macosx --show-sdk-version)"
@@ -124,13 +126,16 @@ jobs:
 
   tests:
     name: hermetic C suites
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
       - name: Select the toolchain
-        run: sudo xcode-select -s /Applications/Xcode_27.0.app
+        run: |
+          if [ -d /Applications/Xcode_27.0.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.0.app
+          fi
 
       - name: Clone Dobby at the pinned commit
         run: |
