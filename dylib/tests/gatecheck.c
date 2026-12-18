@@ -806,7 +806,7 @@ static void check_older_filter(const char *out_path) {
 
 static void check_launch_options_gates(void) {
     static const char sample[] =
-        "#AppProperties_Compat_SelectTool\n"
+        "\"#AppProperties_Compat_SelectTool\"\n"
         "(0,y.CI)()&&Z.push({title:(0,d.we)(\"#AppProperties_CompatibilityPage\")"
         " (0,y.CI)()&&Z.push({title:(0,d.we)(\"#AppProperties_CompatibilityPage\")\n"
         "Compatibility:{visible:k&&(0,y.CI)(),title:\n"

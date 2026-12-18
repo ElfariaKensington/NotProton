@@ -47,8 +47,11 @@ private func icoEntry(_ data: Data) -> NSImage? {
     for e in (0..<count).map({ 6 + 16 * $0 }).sorted(by: { side($0) > side($1) }) {
         let size = u32(e + 8), offset = u32(e + 12)
         guard size > 0, offset + size <= b.count else { continue }
-        let one = [0, 0, 1, 0, 1, 0] + b[e..<e + 8] + withUnsafeBytes(of: UInt32(size).littleEndian, Array.init)
-            + withUnsafeBytes(of: UInt32(22).littleEndian, Array.init) + b[offset..<offset + size]
+        var one: [UInt8] = [0, 0, 1, 0, 1, 0]
+        one.append(contentsOf: b[e..<e + 8])
+        one.append(contentsOf: withUnsafeBytes(of: UInt32(size).littleEndian, Array.init))
+        one.append(contentsOf: withUnsafeBytes(of: UInt32(22).littleEndian, Array.init))
+        one.append(contentsOf: b[offset..<offset + size])
         if let image = readable(NSImage(data: Data(one))) { return image }
     }
     return nil
