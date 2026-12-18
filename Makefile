@@ -185,8 +185,11 @@ mincheck:
 .PHONY: l10ncheck
 l10ncheck:
 	@bin=$$(swift build --package-path app -c release --show-bin-path); \
+	inter="$$bin/../../Intermediates.noindex/NotProtonApp.build/$$(basename "$$bin")"; \
+	if [ ! -d "$$inter" ]; then \
+		$(call SKIP,l10ncheck,swiftbuild .stringsdata); exit 0; fi; \
 	python3 dylib/tests/l10ncheck.py app/Sources/NotProtonApp/Resources/Localization/Localizable.xcstrings \
-		"$$bin/../../Intermediates.noindex/NotProtonApp.build/$$(basename "$$bin")" zh-Hans it de fr
+		"$$inter" zh-Hans it de fr
 
 # runcheck checks both run scripts
 SCRIPTS := $(shell git ls-files '*.sh' 2>/dev/null | grep -v '^dylib/feats/\(compat\|native\)_run\.sh$$')
@@ -1078,6 +1081,12 @@ app: app-payload $(ICON_CAR)
 		"$(APP_BUNDLE)/Contents/MacOS/NotProtonApp"
 	cp -R "$$(swift build --package-path app -c release --show-bin-path)/NotProtonApp_NotProtonApp.bundle" \
 		"$(APP_BUNDLE)/Contents/Resources/"
+	@res="$(APP_BUNDLE)/Contents/Resources/NotProtonApp_NotProtonApp.bundle/Contents/Resources"; \
+	mkdir -p "$$res"; \
+	if ! ls "$$res"/*.lproj >/dev/null 2>&1; then \
+		xcrun xcstringstool compile --output-directory "$$res" \
+			app/Sources/NotProtonApp/Resources/Localization/Localizable.xcstrings; \
+	fi
 	cp -R "$(APP_BUNDLE)/Contents/Resources/NotProtonApp_NotProtonApp.bundle/Contents/Resources/"*.lproj \
 		"$(APP_BUNDLE)/Contents/Resources/"
 	cp "$(ICON_DIR)/Assets.car" "$(ICON_DIR)/NotProton.icns" \
