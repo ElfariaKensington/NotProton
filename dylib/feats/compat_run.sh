@@ -1444,27 +1444,6 @@ done <<NP_GAME_ENV_SETTINGS
 $np_game_env_text
 NP_GAME_ENV_SETTINGS
 
-CX_ROOT="$np_support/runners/crossover-$np_build/CrossOver"
-np_variant=${NOTPROTON_RUNNER_VARIANT:-}
-np_variant_key=""
-np_variant_layout=""
-case "$np_variant" in *[!A-Za-z0-9._+-]*) np_variant="" ;; esac
-if [ -n "$np_variant" ]; then
-  if np_variant_resolve "$np_variant"; then
-    CX_ROOT="$np_variant_root"
-  else
-    np_variant=""
-    np_variant_key=""
-    np_variant_layout=""
-    np_variant_used=""
-  fi
-fi
-export CX_ROOT
-# CrossOver initializes Rosetta's Windows thread-state support even without D3DMetal.
-if [ -f "$CX_ROOT/lib64/apple_gptk/external/libd3dshared.dylib" ]; then
-  export CX_APPLEGPTK_LIBD3DSHARED_PATH="$CX_ROOT/lib64/apple_gptk/external/libd3dshared.dylib"
-fi
-
 # What this launch sets itself, which neither a plugin's env nor a NOTPROTON_ENV_ option
 # may replace. One list for both, so the two ways of setting a variable cannot differ.
 np_env_reserved() {
