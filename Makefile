@@ -612,7 +612,14 @@ APP_TESTS := app/Tests
 
 app-tests:
 	@if [ ! -d $(APP_TESTS) ]; then $(call SKIP,app-tests,$(APP_TESTS)); exit 0; fi; \
-	cd app && swift test --manifest-cache none --no-parallel
+	cd app && swift build --build-tests --manifest-cache none && \
+	bin=$$(swift build --show-bin-path) && \
+	bdir="$$bin/NotProtonApp_NotProtonApp.bundle" && \
+	if [ -d "$$bdir" ] && [ ! -d "$$bdir/Contents/Resources" ] && ! ls "$$bdir"/*.lproj >/dev/null 2>&1; then \
+		xcrun xcstringstool compile --output-directory "$$bdir" \
+			Sources/NotProtonApp/Resources/Localization/Localizable.xcstrings; \
+	fi && \
+	swift test --skip-build --manifest-cache none --no-parallel
 
 PANEL_TESTS := dylib/tests/panel-behavior
 PANEL_SCRIPTS := behavior switching launch-options shell migration localization fex prefix-row live defaults plugin-translations
