@@ -177,7 +177,9 @@ struct StatusView: View {
         .toolbar {
             if #available(macOS 26.1, *) {
                 ToolbarItem(placement: .primaryAction) { refreshButton }
+                    #if compiler(>=6.4)
                     .visibilityPriority(.high)
+                    #endif
             } else {
                 ToolbarItem(placement: .primaryAction) { refreshButton }
             }

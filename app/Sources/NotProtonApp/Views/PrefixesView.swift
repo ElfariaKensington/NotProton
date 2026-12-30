@@ -53,7 +53,9 @@ struct PrefixesView: View {
         .toolbar {
             if #available(macOS 26.1, *) {
                 ToolbarItemGroup(placement: .primaryAction) { strip }
+                    #if compiler(>=6.4)
                     .visibilityPriority(.high)
+                    #endif
             } else {
                 ToolbarItemGroup(placement: .primaryAction) { strip }
             }

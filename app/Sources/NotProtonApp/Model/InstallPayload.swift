@@ -5,6 +5,16 @@ import Foundation
 enum InstallPayload {
     static let step = String(localized: "Find NotProton's components")
 
+    // Command Line Tools' SwiftPM accessor can look beside the executable or
+    // in the original build directory. Always prefer this app's signed copy.
+    static let resources: Bundle = {
+        if let url = Bundle.main.url(forResource: "NotProtonApp_NotProtonApp", withExtension: "bundle"),
+           let bundle = Bundle(url: url) {
+            return bundle
+        }
+        return .module
+    }()
+
     struct Located: Sendable {
         let dylib: URL
         let overlayShim: URL
@@ -20,7 +30,7 @@ enum InstallPayload {
         let fonts: [String]
     }
 
-    static func root(in bundle: Bundle = .module) throws -> URL {
+    static func root(in bundle: Bundle = resources) throws -> URL {
         guard let url = bundle.url(forResource: "payload", withExtension: nil) else {
             throw StepFailure(
                 step: step,
@@ -30,7 +40,7 @@ enum InstallPayload {
         return url
     }
 
-    static func locate(in bundle: Bundle = .module) throws -> Located {
+    static func locate(in bundle: Bundle = resources) throws -> Located {
         try locate(root: try root(in: bundle))
     }
 
