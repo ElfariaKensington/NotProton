@@ -15,6 +15,12 @@ I also recommend going into Steam Settings - Compatibility and selecting the ARM
 
 If a game has a native macOS version as well as a Windows one, Steam will download the macOS version. To override this behavior, right click on the game, select Properties, select Compatibility. Enable 'Force the use of a specific Steam Play compatibility tool'. Select whichever version of CrossOver you want to do use. That will make Steam download the Windows version. Unchecking the 'Force the use...' box or selecting 'No Compatibility Tool' in the drop down list will revert to the macOS version of the game, with the specifics there varying based on your Steam version.
 
+**Launch Options**
+
+Open **Properties → General → Launch Options** for a Steam game or a non-Steam shortcut. Steam saves the game arguments. For games running through NotProton’s CrossOver tools, the variables below them share a per-game `notproton.env` file with **Compatibility**. A value in that file takes priority over the same setting before `%command%`. Changing a setting in Compatibility removes its old inline assignment and leaves the other arguments alone.
+
+Use **Add variable** or **Edit as text** to enter one `KEY=VALUE` per line. Values are literal, so spaces need no quotes. **Disable** temporarily skips the variables. **Clear** removes both arguments and variables, with a brief **Undo clear** option. The **Preset** menu saves and reapplies arguments and variables together across games on this Mac.
+
 **Full screen on macOS**
 
 In Steam, open the game's **Properties → Compatibility → Display**. **Use macOS Full Screen** is on by default. Full-screen and borderless games open in their own Space. To set defaults for a CrossOver version, go to **Steam → Settings → Compatibility**.
