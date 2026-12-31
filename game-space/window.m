@@ -21,7 +21,8 @@ typedef NS_ENUM(unsigned, NPPhase) { NPWindowed, NPEntering, NPFullscreen, NPExi
 @property uint32_t hwnd;
 @property id surfaceObserver;
 @property NPGameMenuBar *menuBar;
-@property NSRect lastFrame;
+@property NSRect lastFrame, launchFrame;
+@property CGFloat launchAlpha;
 @property NSWindowCollectionBehavior previousBehavior;
 @property NSWindowLevel previousLevel;
 @property CGFloat menuInset;
@@ -111,9 +112,9 @@ static BOOL owned(NSWindow *w)
            ([w respondsToSelector:sel] && ((id (*)(id, SEL))objc_msgSend)(w, sel));
 }
 
-static BOOL candidate(NSWindow *w)
+static BOOL eligible(NSWindow *w)
 {
-    if (!w.isVisible || w.isMiniaturized || w.ignoresMouseEvents || w.alphaValue <= 0 ||
+    if (w.isMiniaturized || w.ignoresMouseEvents || (w.alphaValue <= 0 && !state(w).launchAlpha) ||
         owned(w) || flag(w, "disabled") || flag(w, "noForeground") || flag(w, "preventsAppActivation") ||
         flag(w, "isEmptyShaped") || flag(w, "closing")) return NO;
     if (w.styleMask & (NSWindowStyleMaskNonactivatingPanel | NSWindowStyleMaskUtilityWindow |
@@ -122,6 +123,11 @@ static BOOL candidate(NSWindow *w)
         return NO;
     NSSize size = w.frame.size;
     return size.width >= 300 && size.height >= 200;
+}
+
+static BOOL candidate(NSWindow *w)
+{
+    return w.isVisible && eligible(w);
 }
 
 static BOOL rendered(NSView *view)
@@ -148,6 +154,26 @@ static BOOL fullscreen_game(NSWindow *w)
 {
     return !(w.styleMask & NSWindowStyleMaskTitled) &&
            (covers(w.frame.size, w.screen) || rendered(w.contentView));
+}
+
+static void reveal_launch(NSWindow *w, NPGameWindow *s)
+{
+    if (!s.launchAlpha) return;
+    CGFloat alpha = s.launchAlpha;
+    s.launchAlpha = 0;
+    if (w.alphaValue == 0) w.alphaValue = alpha;
+}
+
+// Wine orders the game before the session has chosen its foreground process.
+// Hide only the first automatic fullscreen launch, without delaying Wine's
+// window creation, activation or render surface setup.
+static void hold_launch(NSWindow *w, NPGameWindow *s)
+{
+    if (!enabled || primary || NSApp.hidden || s.phase != NPWindowed || s.manualExit ||
+        s.launchAlpha || s.reported || (w.styleMask & NSWindowStyleMaskFullScreen) ||
+        !eligible(w) || !fullscreen_game(w)) return;
+    s.launchAlpha = w.alphaValue;
+    w.alphaValue = 0;
 }
 
 // Unreal orders a centered, untitled tool window before its main window.
@@ -283,6 +309,9 @@ static void restore(NSWindow *w, NPGameWindow *s)
     end_transition(w, s);
     if (primary == w) primary = nil;
     s.menuBar = nil;
+    if (!NSIsEmptyRect(s.launchFrame) && !s.hasFrame)
+        [w setFrame:s.launchFrame display:YES animate:NO];
+    s.launchFrame = NSZeroRect;
     s.phase = NPWindowed;
     w.animationBehavior = s.animation;
     w.level = s.previousLevel;
@@ -323,6 +352,16 @@ static void begin_space(NSWindow *w, BOOL automatic)
     transition(w, s, NP_ENTER);
     if (!s.expanding && getenv("NOTPROTON_VIRTUAL_DISPLAY") && [w.contentView isKindOfClass:NSView.class])
         for (NSView *view in w.contentView.subviews) center_surface(w, view);
+    // Give AppKit a distinct starting rectangle even for a desktop-sized
+    // Wine window. NPEntering keeps this temporary geometry out of WM_SIZE.
+    if (automatic && s.launchAlpha && !s.expanding) {
+        s.launchFrame = w.frame;
+        NSRect start = NSInsetRect(w.frame, round(NSWidth(w.frame) / 8), round(NSHeight(w.frame) / 8));
+        start.origin.x = round(NSMidX(w.screen.frame) - NSWidth(start) / 2);
+        start.origin.y = round(NSMidY(w.screen.frame) - NSHeight(start) / 2);
+        [w setFrame:start display:YES animate:NO];
+    }
+    reveal_launch(w, s);
     log_window(w, "enter");
     appKitToggle(w, @selector(toggleFullScreen:), nil);
 }
@@ -357,13 +396,15 @@ static void evaluate(NSWindow *w, NPGameWindow *s)
     if (!w || state(w) != s) return;
     s.pending = NO;
     if (w == startupBanner && !startup_banner(w)) release_banner(w);
-    if (!candidate(w)) return;
+    if (!candidate(w)) { reveal_launch(w, s); return; }
     if (s.phase == NPFullscreen) {
         if (s.windowedRequest) exit_space(w, s.manualExit);
         return;
     }
     if (s.phase != NPWindowed) return;
     BOOL game = fullscreen_game(w);
+    if (!game || primary || NSApp.hidden || s.manualExit || (w.styleMask & NSWindowStyleMaskFullScreen))
+        reveal_launch(w, s);
     if (enabled && game && !primary && !s.manualExit && startup_banner(startupBanner)) {
         // Defer foreground activation as well as the automatic Space. Wine
         // can hide the splash without sending the game another frame event.
@@ -372,6 +413,14 @@ static void evaluate(NSWindow *w, NPGameWindow *s)
         return;
     }
     np_session_present(w, game || rendered(w.contentView));
+    // Bound the wait for promotion, counting from the end of any splash.
+    // Another process may win ownership or the watcher may stop responding.
+    if (!s.reported && s.launchAlpha) {
+        __weak NSWindow *weak = w;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            if (state(weak) == s) reveal_launch(weak, s);
+        });
+    }
     s.reported = YES;
     if (w.styleMask & NSWindowStyleMaskTitled) s.manualExit = NO;
     if (enabled && game && !s.manualExit && !primary && !NSApp.hidden && np_session_is_owner(w))
@@ -386,8 +435,9 @@ static void owner_ready(NSWindow *w)
 
 static void schedule(NSWindow *w)
 {
-    if (!w.isVisible || w.isMiniaturized) return;
+    if (!w.isVisible || w.isMiniaturized) { reveal_launch(w, state(w)); return; }
     NPGameWindow *s = track(w);
+    hold_launch(w, s);
     if (s.pending || s.phase == NPEntering || s.phase == NPExiting) return;
     s.pending = YES;
     __weak NSWindow *weak = w;
@@ -399,6 +449,7 @@ static void schedule(NSWindow *w)
 
 static void order_window(NSWindow *w, SEL cmd, id below, id above, BOOL activate)
 {
+    if (enabled && !w.isVisible) hold_launch(w, track(w));
     wineOrder(w, cmd, below, above, activate);
     if (!owned(w) && enabled && !(w.styleMask & NSWindowStyleMaskFullScreen) &&
         (w.collectionBehavior & followsSpace))
@@ -420,6 +471,7 @@ static void became_key(NSWindow *w, SEL sel, NSNotification *note)
 
 static void forget(NSWindow *w)
 {
+    reveal_launch(w, state(w));
     state(w).menuBar = nil;
     release_banner(w);
     end_transition(w, state(w));

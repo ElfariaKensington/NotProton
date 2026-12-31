@@ -46,7 +46,7 @@
 @property NSWindowAnimationBehavior animationBehavior;
 @property NSSize contentMinSize, contentMaxSize;
 @property NSInteger level;
-@property CGFloat alphaValue;
+@property CGFloat alphaValue, orderedAlpha;
 @property(weak) id parentWindow, sheetParent, latentParentWindow;
 @property(getter=isVisible) BOOL visible;
 @property(getter=isKeyWindow) BOOL keyWindow;
@@ -81,7 +81,11 @@
 - (BOOL)canBecomeKeyWindow { return !self.disabled && !self.noForeground; }
 - (void)makeKeyWindow { self.keyWindow = YES; }
 - (void)orderFrontRegardless { self.frontOrders++; }
-- (void)orderBelow:(id)below orAbove:(id)above activate:(BOOL)activate { self.visible = YES; }
+- (void)orderBelow:(id)below orAbove:(id)above activate:(BOOL)activate
+{
+    self.orderedAlpha = self.alphaValue;
+    self.visible = YES;
+}
 - (void)doOrderOut { self.visible = NO; }
 - (void)windowDidBecomeKey:(id)note { self.keyWindow = YES; }
 - (void)windowWillClose:(id)note {}
@@ -234,16 +238,17 @@ static void unreal_startup(void)
     splash.level = NSNormalWindowLevel; // Wine may match the incoming window's level.
     [game orderBelow:nil orAbove:nil activate:YES];
     CHECK(splash.frontOrders == 2 && splash.level > game.level && !splash.keyWindow);
-    CHECK(!game.frontOrders);
+    CHECK(!game.frontOrders && !game.alphaValue && splash.alphaValue == 1);
     drain(splash);
     CHECK(!game.nativeToggles && !splash.nativeToggles && !primary);
     game.contentView.subviews = @[[WineMetalView new]];
     evaluate((id)game, state((id)game));
-    CHECK(!game.presented && !game.nativeToggles && state((id)game).pending);
+    CHECK(!game.presented && !game.nativeToggles && state((id)game).pending && !game.alphaValue);
     [splash doOrderOut];
     CHECK(!startupBanner && splash.level == NSNormalWindowLevel);
     drain(game);
     CHECK(game.nativeToggles == 1 && primary == (id)game && !splash.nativeToggles);
+    CHECK(game.alphaValue == 1 && NSWidth(game.frame) < NSWidth(screen));
     [game windowDidEnterFullScreen:nil];
     [game windowWillClose:nil];
     CHECK(!primary);
@@ -291,6 +296,46 @@ static void transition_messages(void)
     close(reader);
     CHECK(!unlink(path) && !rmdir(dir));
     unsetenv("NOTPROTON_GAME_SESSION");
+}
+
+static void launch_visibility(void)
+{
+    WineWindow *w = [WineWindow new];
+    NSRect original = w.frame;
+    w.visible = NO;
+    w.alphaValue = .8;
+    [w orderBelow:nil orAbove:nil activate:YES];
+    CHECK(!w.orderedAlpha && !w.alphaValue && candidate((id)w));
+    drain(w);
+    CHECK(w.nativeToggles == 1 && w.alphaValue == .8 && !w.posts);
+    CHECK(NSContainsRect(original, w.frame) && NSWidth(w.frame) < NSWidth(original));
+    CHECK(fabs(NSMidX(w.frame) - NSMidX(original)) <= .5 && fabs(NSMidY(w.frame) - NSMidY(original)) <= .5);
+    CHECK(!state((id)w).expanding);
+    [w windowDidFailToEnterFullScreen:nil];
+    CHECK(!primary && NSEqualRects(w.frame, original) && w.alphaValue == .8);
+    [w windowWillClose:nil];
+
+    w = [WineWindow new];
+    [w orderBelow:nil orAbove:nil activate:YES];
+    CHECK(!w.alphaValue);
+    [w doOrderOut];
+    CHECK(w.alphaValue == 1 && !state((id)w));
+    w.styleMask = NSWindowStyleMaskTitled;
+    [w orderBelow:nil orAbove:nil activate:YES];
+    CHECK(w.orderedAlpha == 1 && w.alphaValue == 1);
+    [w windowWillClose:nil];
+
+    owner = NO;
+    w = [WineWindow new];
+    [w orderBelow:nil orAbove:nil activate:YES];
+    drain(w);
+    CHECK(w.reportedGame && !w.alphaValue);
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:2];
+    while (!w.alphaValue && deadline.timeIntervalSinceNow > 0)
+        [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+    CHECK(w.alphaValue == 1 && !w.nativeToggles && NSEqualRects(w.frame, original));
+    [w windowWillClose:nil];
+    owner = YES;
 }
 
 static void transitions(void)
@@ -472,7 +517,7 @@ static void late_menu_inset(void)
 int main(void)
 {
     @autoreleasepool {
-        alarm(10);
+        alarm(15);
         IMP inherited = class_getMethodImplementation(Panel.class, @selector(setFrame:display:));
         np_game_space_install();
         CHECK(class_getMethodImplementation(Panel.class, @selector(setFrame:display:)) == inherited);
@@ -484,7 +529,7 @@ int main(void)
             w.collectionBehavior = NSWindowCollectionBehaviorFullScreenAuxiliary;
             [w orderBelow:nil orAbove:nil activate:YES];
             drain(w);
-            CHECK(w.presented == 1 && !w.nativeToggles);
+            CHECK(w.presented == 1 && !w.nativeToggles && w.alphaValue == 1);
             CHECK(w.collectionBehavior == NSWindowCollectionBehaviorFullScreenAuxiliary);
             menu_toggle((id)w);
             CHECK(w.wineToggles == 1);
@@ -501,6 +546,7 @@ int main(void)
         unreal_startup();
         surface_alignment();
         transition_messages();
+        launch_visibility();
         transitions();
         normal_window();
         mode_change_during_entry();
