@@ -32,6 +32,11 @@ class Element {
     this.children = [];
     this.append(...nodes);
   }
+  // Hidden ancestors suppress layout until the list is visible again.
+  get scrollHeight() {
+    for (let el = this; el; el = el.parentNode) if (el.hidden) return 0;
+    return Math.max(1, Math.ceil(this.value.length / 12)) * 18;
+  }
   get firstChild() { return this.children[0]; }
   focus() { if (this.ownerDocument) this.ownerDocument.activeElement = this; }
   contains(target) {
@@ -328,6 +333,11 @@ function hooks() {
   assert.equal(ui.envBody.hidden, false);
   assert.equal(ui.modeBtn.textContent, 'Edit as text');
   assert.equal(ui.envBody.findAll(el => el.className === 'NPLOEnvRow').length, 2);
+
+  const values = ui.envBody.findAll(el => el.className === 'NPLOEnvVal');
+  assert.deepEqual(values.map(el => el.value), ['two words=literal', '1']);
+  assert.deepEqual(values.map(el => el.style.height), ['36px', '18px'],
+                   'switching back to the list sizes both wrapped and single-line values');
 
   // Disable / Enable persists # notproton-disabled in notproton.env and sets bypassed class.
   ui.bypassBtn.onclick();

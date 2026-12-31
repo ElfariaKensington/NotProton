@@ -1932,26 +1932,6 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     ".MSCXPanel .MSCXRow:hover{box-shadow:0 6px 8px 0 rgba(0,0,0,.16)}" \
     ".MSCXPanel .MSCXRowDesc{flex-wrap:wrap;align-items:center}" \
     ".MSCXPanel .MSCXRowDesc>:last-child{flex-basis:100%}" \
-    ".MSCXPanel .MSCXDisplay{container-type:inline-size;color:#dfe3e6}" \
-    ".MSCXPanel .MSCXDisplay .MSCXRow{display:grid;grid-template-columns:22px minmax(0,1fr);" \
-    "column-gap:8px;align-items:center;padding:10px 12px;line-height:20px;box-shadow:none}" \
-    ".MSCXDisplay .MSCXRow>.DialogCheckbox{grid-area:1/1;margin:0}" \
-    ".MSCXDisplay .MSCXRow>.DialogToggle_Label{grid-area:1/2;min-width:0;margin:0;white-space:normal}" \
-    ".MSCXDisplay .MSCXRow>div[style*=clear]{display:none}" \
-    ".MSCXDisplay .MSCXRow>.DialogToggle_Description{grid-area:2/2}" \
-    ".MSCXDisplay .MSCXRow>.DialogToggle_Description,.MSCXDisplay .MSCXSize [id$=_Description]{" \
-    "margin:2px 0 0;padding:0;color:#aab8c6;font-size:12px;line-height:17px;white-space:normal}" \
-    ".MSCXPanel .MSCXDisplay .MSCXRow:hover{background-color:rgba(95,116,140,.28)}" \
-    ".MSCXPanel .MSCXDisplayOptions{margin:0 0 8px 22px;border-inline-start:2px solid #446886;" \
-    "background:rgba(59,63,72,.28);border-radius:0 0 3px 3px}" \
-    ".MSCXPanel .MSCXDisplayOptions .MSCXRow{padding-inline-start:18px;background:transparent}" \
-    ".MSCXPanel .MSCXDisplayOptions .MSCXSize{margin:0;padding:10px 12px 12px 48px;" \
-    "border-top:1px solid rgba(164,191,217,.1);align-items:center}" \
-    ".MSCXDisplay .MSCXSize button[role=combobox]{font-variant-numeric:tabular-nums}" \
-    "@container(max-width:480px){.MSCXPanel .MSCXDisplayOptions .MSCXSize{" \
-    "flex-direction:column;align-items:stretch;gap:8px;padding-inline-start:18px}}" \
-    "@media(prefers-contrast:more){.MSCXDisplay .MSCXRow>.DialogToggle_Description," \
-    ".MSCXDisplay .MSCXSize [id$=_Description]{color:#fff}}" \
     ".MSCXNoBottomGap{margin-bottom:0}" \
     ".DesktopUI .MSCXSetBtn,.MSCXSetBtn.DesktopUI{color:#dfe3e6;background-color:rgba(59,63,72,.5);" \
     "padding:8px 14px;font-size:13px;line-height:18px}" \
@@ -2141,7 +2121,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "w=(k,v,none)=>dflt&&v===(dflt(k)||none)?\"\":v," \
     "T=(k,l)=>(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:l," \
     "checked:\"1\"===G(k),onChange:v=>s([[k,w(k,v?\"1\":\"0\",\"0\")]])},k)," \
-    "D=(k,l,d)=>(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:l,description:d," \
+    "D=(k,l,d)=>(0," RT ".jsx)(" BARREL ".Yh,{className:d?\"MSCXRow MSCXRowDesc\":\"MSCXRow\",label:l,description:d," \
     "checked:\"0\"!==G(k),onChange:v=>s([[k,w(k,v?\"1\":\"0\",\"1\")]])},k)," \
     "SL=(k,en)=>globalThis.LocalizationManager?.LocalizeString?.(k,!0)??en," \
     "ex=X?X.ex:\"\",exd=ex.replace(/\\/[^\\/]*$/,\"\")||\"/\",sd=X&&X.sd||exd," \
@@ -2335,34 +2315,12 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "dm&&T(\"D3DM_ENABLE_METALFX\",\"DLSS\")," \
     "\"dxmt\"===b&&T(\"DXMT_ENABLE_NVEXT\",\"DLSS\")," \
     "!fex&&D(\"ROSETTA_ADVERTISE_AVX\",npL(\"Advertise AVX2 to Rosetta\",\"向 Rosetta 声明 AVX2 支持\",\"Segnala AVX2 a Rosetta\"))," \
-    "T(\"WINEMSYNC\",\"MSync\")" \
-    "].concat(npGfx.map(npGR))},\"gfx\")," \
-    "npCx&&(0," RT ".jsx)(" BARREL ".XY,{label:npL(\"Display\",\"显示\",\"Schermo\")," \
-    "children:(0," RT ".jsxs)(\"div\",{className:\"MSCXDisplay\",children:[" \
-    "D(\"NOTPROTON_GAME_SPACE\",npL(\"Use macOS Full Screen\",\"使用 macOS 全屏模式\",\"Usa lo schermo intero di macOS\"))," \
-    "npSpace&&(0," RT ".jsxs)(\"div\",{className:\"MSCXDisplayOptions\",children:[" \
-    "D(\"NOTPROTON_INVADE_NOTCH\",npL(\"Invade Notch\",\"使用摄像头两侧区域\",\"Usa l’area ai lati del notch\")," \
-    "npL(\"Extend the game around the camera. The notch may hide content at the top center.\"," \
-    "\"将画面延伸到摄像头两侧。屏幕顶部中央的内容可能被遮挡。\",\"Estende il gioco ai lati della fotocamera. Il notch può coprire la parte centrale in alto.\"))," \
-    "(0," RT ".jsx)(" BARREL ".Vb,{label:npL(\"Full Screen Resolution\",\"全屏分辨率\",\"Risoluzione a schermo intero\")," \
-    "fieldClassName:\"MSCXSize\",transparentBackground:!0,bottomSeparator:\"none\"," \
-    "bMatchWidth:!1,rgOptions:" NP_TABULAR_OPTIONS(RT, "npSizes") ",selectedOption:npSizeOK?npSize:\"auto\"," \
-    "description:!npSizeOK?npL(\"Saved size unavailable. Using the desktop resolution.\"," \
-    "\"保存的分辨率不可用，已改用桌面分辨率。\",\"Risoluzione salvata non disponibile. Verrà usata quella del desktop.\")" \
-    ":\"auto\"===npSize?npL(\"Uses the desktop resolution, or the maximum with High Resolution.\"," \
-    "\"默认使用桌面分辨率，开启高分辨率后使用最高分辨率。\",\"Usa la risoluzione del desktop o la massima con Alta risoluzione.\")" \
-    ":\"max\"===npSize?npL(\"Uses the largest size on the main display.\"," \
-    "\"使用主显示器的最高分辨率。\",\"Usa la risoluzione massima dello schermo principale.\")" \
-    ":npL(\"Overrides High Resolution.\",\"此设置优先于高分辨率。\",\"Ha la priorità su Alta risoluzione.\")," \
-    "onChange:v=>s([[\"NOTPROTON_FULLSCREEN_RESOLUTION\",w(\"NOTPROTON_FULLSCREEN_RESOLUTION\",v.data,\"auto\")]])},\"NOTPROTON_FULLSCREEN_RESOLUTION\")]})," \
+    "T(\"WINEMSYNC\",\"MSync\")," \
     "T(\"NOTPROTON_RETINA\",npL(\"High Resolution\",\"高分辨率\",\"Alta risoluzione\"))," \
     /* On writes 0, the run script's opt-out, and off writes 1 only to beat a default of 0. */ \
-    "(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\"," \
-    "label:npL(\"Disable Windows DPI Scaling\",\"禁用 Windows DPI 缩放\",\"Disattiva il ridimensionamento DPI di Windows\")," \
-    "description:npL(\"Try this if the game only offers low resolutions with High Resolution on.\"," \
-    "\"若开启高分辨率后游戏仍只提供低分辨率，可尝试此选项。\",\"Prova questa opzione se con Alta risoluzione il gioco offre solo risoluzioni basse.\")," \
+    "(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:npL(\"Don't Scale Windows DPI (Fixes games that only offer low resolutions when High Resolution is on)\",\"Don't Scale Windows DPI (Fixes games that only offer low resolutions when High Resolution is on)\",\"Don't Scale Windows DPI (Fixes games that only offer low resolutions when High Resolution is on)\")," \
     "checked:\"0\"===G(\"NOTPROTON_RETINA_DPI\"),onChange:v=>s([[\"NOTPROTON_RETINA_DPI\",w(\"NOTPROTON_RETINA_DPI\",v?\"0\":\"1\",\"1\")]])},\"NOTPROTON_RETINA_DPI\")" \
-    "]})},\"display\")," \
+    "].concat(npGfx.map(npGR))},\"gfx\")," \
     "npCx&&dx&&(0," RT ".jsx)(" BARREL ".XY," \
     "{label:npL(\"MetalFX Upscaling (Samples from the resolution the game is set to)\"," \
     "\"MetalFX 超分辨率（以游戏设置的分辨率为采样来源）\",\"Upscaling MetalFX (ingrandisce l'immagine dalla risoluzione del gioco)\")," \
@@ -2379,6 +2337,21 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "onChange:v=>s(dflt&&v.data===pickFps(k=>dflt(k)||\"\")" \
     "?[[\"DXMT_CONFIG\",fxFps(\"\")]]" \
     ":[[\"DXMT_CONFIG\",fxFps(v.data||(dflt?\"0\":\"\"))]])})},\"fps\")," \
+    "npCx&&(0," RT ".jsxs)(" BARREL ".XY,{label:npL(\"Display\",\"显示\",\"Schermo\"),children:[" \
+    "D(\"NOTPROTON_GAME_SPACE\",npL(\"Use macOS Full Screen\",\"使用 macOS 全屏模式\",\"Usa lo schermo intero di macOS\"))," \
+    "npSpace&&D(\"NOTPROTON_INVADE_NOTCH\",npL(\"Invade Notch\",\"使用摄像头两侧区域\",\"Usa l’area ai lati del notch\")," \
+    "npL(\"Extend the game around the camera. The notch may hide content at the top center.\"," \
+    "\"将画面延伸到摄像头两侧。屏幕顶部中央的内容可能被遮挡。\",\"Estende il gioco ai lati della fotocamera. Il notch può coprire la parte centrale in alto.\"))," \
+    "npSpace&&(0," RT ".jsx)(" BARREL ".Vb,{label:npL(\"Full Screen Resolution\",\"全屏分辨率\",\"Risoluzione a schermo intero\")," \
+    "bMatchWidth:!1,rgOptions:" NP_TABULAR_OPTIONS(RT, "npSizes") ",selectedOption:npSizeOK?npSize:\"auto\"," \
+    "description:!npSizeOK?npL(\"Saved size unavailable. Using the desktop resolution.\"," \
+    "\"保存的分辨率不可用，已改用桌面分辨率。\",\"Risoluzione salvata non disponibile. Verrà usata quella del desktop.\")" \
+    ":\"auto\"===npSize?npL(\"Uses the desktop resolution, or the maximum with High Resolution.\"," \
+    "\"默认使用桌面分辨率，开启高分辨率后使用最高分辨率。\",\"Usa la risoluzione del desktop o la massima con Alta risoluzione.\")" \
+    ":\"max\"===npSize?npL(\"Uses the largest size on the main display.\"," \
+    "\"使用主显示器的最高分辨率。\",\"Usa la risoluzione massima dello schermo principale.\")" \
+    ":npL(\"Overrides High Resolution.\",\"此设置优先于高分辨率。\",\"Ha la priorità su Alta risoluzione.\")," \
+    "onChange:v=>s([[\"NOTPROTON_FULLSCREEN_RESOLUTION\",w(\"NOTPROTON_FULLSCREEN_RESOLUTION\",v.data,\"auto\")]])},\"NOTPROTON_FULLSCREEN_RESOLUTION\")]},\"display\")," \
     "npCx&&(0," RT ".jsxs)(" BARREL ".XY,{label:npL(\"Controllers\",\"控制器\",\"Controller\"),children:[" \
     "T(\"NOTPROTON_RAW_CONTROLLERS\",npL(\"Let Games Read Controllers Directly (May break Steam Input. Not recommended)\"," \
     "\"允许游戏直接读取控制器（可能导致 Steam Input 失效，不推荐）\"," \

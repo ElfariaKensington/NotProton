@@ -28,7 +28,7 @@ for (const form of Object.keys(FORMS)) {
         ['', 'd3dmetal', 'dxmt', 'dxvk', 'wined3d']);
       assert(nodes.some(n => n.props.label === t('Graphics', '图形', 'Grafica')));
       assert(nodes.some(n => n.props.label === t('Display', '显示', 'Schermo')));
-      assert(nodes.some(n => n.props.label === t('Disable Windows DPI Scaling', '禁用 Windows DPI 缩放', 'Disattiva il ridimensionamento DPI di Windows') && n.props.description));
+      assert(nodes.some(n => n.props.label === t('High Resolution', '高分辨率', 'Alta risoluzione')));
       assert(nodes.some(n => n.props.label === t('Use macOS Full Screen', '使用 macOS 全屏模式', 'Usa lo schermo intero di macOS')));
       assert(nodes.some(n => n.props.label === t('Invade Notch', '使用摄像头两侧区域', 'Usa l’area ai lati del notch')));
       const size = nodes.find(n => n.props.label === t('Full Screen Resolution', '全屏分辨率', 'Risoluzione a schermo intero'));

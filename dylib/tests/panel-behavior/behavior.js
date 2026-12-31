@@ -497,7 +497,7 @@ for (const form of Object.keys(FORMS)) {
   const root = P({ details: details('') });
   t.ok(root.props.className === 'MSCXPanel', 'the panel root carries its own class');
   const classes = nodes('').filter(x => x.type === 'Toggle').map(x => x.props.className);
-  t.ok(classes.length === 11 && classes.every(c => c === 'MSCXRow'), 'every checkbox carries the row class');
+  t.ok(classes.length === 11 && classes.every(c => c.split(' ').includes('MSCXRow')), 'every checkbox carries the row class');
   {
     const { render, written, globals } = panel(emit, form, undefined, { data: true });
     const display = opts => walk(render({ details: details(opts + ' %command% -novid') }))
@@ -505,12 +505,16 @@ for (const form of Object.keys(FORMS)) {
     const notch = opts => walk(display(opts)).find(x => x.props.label === 'Invade Notch');
     const space = opts => walk(display(opts)).find(x => x.props.label === 'Use macOS Full Screen');
     const size = opts => walk(display(opts)).find(x => x.props.label === 'Full Screen Resolution');
-    const options = opts => walk(display(opts)).find(x => x.props.className === 'MSCXDisplayOptions');
-    t.ok(walk(options('')).filter(x => x.props.label).map(x => x.props.label).join('|') ===
-         'Invade Notch|Full Screen Resolution' && size('').props.fieldClassName === 'MSCXSize',
-         'the Display section groups the notch and size under native full screen');
-    t.ok(!options('NOTPROTON_GAME_SPACE=0') && walk(display('NOTPROTON_GAME_SPACE=0'))
-         .some(x => x.props.label === 'High Resolution'), 'the independent scaling settings remain available');
+    const rows = display('').props.children;
+    t.ok(rows.map(x => x.type).join('|') === 'Toggle|Toggle|FieldDropdown' &&
+         rows[0].props.className === 'MSCXRow' && rows[1].props.className === 'MSCXRow MSCXRowDesc' &&
+         !rows[2].props.fieldClassName && !rows[2].props.transparentBackground,
+         'Display uses the standard checkbox rows and resolution field directly');
+    const graphics = walk(render({ details: details('NOTPROTON_GAME_SPACE=0 %command%') }))
+      .find(x => x.type === 'Section' && x.props.label === 'Graphics');
+    const labels = walk(graphics).map(x => x.props.label).filter(Boolean);
+    t.ok(labels.includes('High Resolution') && labels.some(l => l.startsWith("Don't Scale Windows DPI")),
+         'Graphics retains the upstream scaling controls even with native full screen off');
     const current = () => written.at(-1).opts.trim();
     t.ok(notch('').props.checked && notch('').props.description.includes('camera'), 'Invade Notch starts on with a camera warning');
     notch('').props.onChange(false);
@@ -555,8 +559,7 @@ for (const form of Object.keys(FORMS)) {
   written.length = 0;
   nodes('').find(x => x.props.label === 'Disable hidraw').props.onChange(true);
   t.ok(last().trim() === 'NOTPROTON_DISABLE_HIDRAW=1 %command%', `hidraw (${last()})`);
-  const dpi = o => nodes(o).find(x => x.props.label === 'Disable Windows DPI Scaling');
-  t.ok(dpi('').props.description.includes('low resolutions'), 'the DPI hint is separate from the label');
+  const dpi = o => nodes(o).find(x => x.props.label === "Don't Scale Windows DPI (Fixes games that only offer low resolutions when High Resolution is on)");
   t.ok(dpi('').props.checked === false && dpi('NOTPROTON_RETINA_DPI=0').props.checked === true, 'the DPI row reads the opt-out');
   written.length = 0;
   dpi('').props.onChange(true);

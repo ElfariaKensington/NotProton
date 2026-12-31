@@ -45,7 +45,7 @@
     ".NPLOEnvFields{flex:1;min-width:0}" \
     ".NPLOEnvKey{box-sizing:border-box;width:100%;background:transparent;border:none;outline:none;font-size:12px;font-weight:600;letter-spacing:.01em;color:#9ba1a9;padding:0;margin:0 0 2px;font-family:inherit;user-select:text;-webkit-user-select:text}" \
     ".NPLOEnvKey::placeholder{color:#5e6673}" \
-    ".NPLOEnvVal{box-sizing:border-box;width:100%;background:transparent;border:none;outline:none;font-size:13px;color:#e3e6ea;resize:none;overflow:hidden;line-height:1.4;display:block;overflow-wrap:anywhere;padding:0;margin:0;font-family:inherit;user-select:text;-webkit-user-select:text}" \
+    ".NPLOEnvVal{box-sizing:border-box;width:100%;min-height:1.4em;background:transparent;border:none;outline:none;font-size:13px;color:#e3e6ea;resize:none;overflow:hidden;line-height:1.4;display:block;overflow-wrap:anywhere;padding:0;margin:0;font-family:inherit;user-select:text;-webkit-user-select:text}" \
     ".NPLOEnvVal::placeholder{color:#5e6673}" \
     ".NPLOEnvDel{background:none;border:none;color:#67707b;font-size:16px;line-height:1;padding:2px 4px;margin-top:2px;cursor:pointer;flex-shrink:0;transition:color .15s ease}" \
     ".NPLOEnvDel:hover{color:#e3e6ea}" \
@@ -210,7 +210,7 @@
     "  }" \
     "  return 'custom';" \
     " };" \
-    " const autoResize=el=>{if(!el||!el.style)return;el.style.height='auto';el.style.height=el.scrollHeight+'px'};" \
+    " const autoResize=el=>{if(!el||!el.style)return;el.style.height='auto';const h=el.scrollHeight;if(h>0)el.style.height=h+'px'};" \
     " const attach=(root,props)=>{" \
     "  if(root.npLO){root.npLO.sync(props);return}" \
     "  const S=getStore(),doc=root.ownerDocument;" \
@@ -353,7 +353,7 @@
     "  };" \
     "  const renderList=()=>{" \
     "   const e=E();" \
-    "   valEls=[];" \
+    "   updateFooter();valEls=[];" \
     "   if(!e.vars.length){" \
     "    envBody.replaceChildren(mk('div','NPLOEnvEmpty','No environment variables configured.'));" \
     "   }else{" \
@@ -377,11 +377,10 @@
     "     return row;" \
     "    });" \
     "    envBody.replaceChildren(...rows);" \
-    "    valEls.forEach(autoResize);" \
+    "    if(mode==='list')valEls.forEach(autoResize);" \
     "    if(focusNewRow&&lastKeyEl){focusNewRow=false;lastKeyEl.focus?.()}" \
     "   }" \
     "   if(doc.activeElement!==textArea){textArea.value=S.serializeText(e.vars,e.comments);if(mode==='text')autoResize(textArea)}" \
-    "   updateFooter();" \
     "  };" \
     "  const applyPreset=k=>{" \
     "   const p=presets[k],e=E();if(!p||!e.loaded)return;" \
